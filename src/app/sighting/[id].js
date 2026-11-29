@@ -26,7 +26,7 @@ export default function Sighting(){
   async function send(){
     if(!session){await setPendingAction({route:`/sighting/${alert.id}`,draft:draft()});router.push('/login');return}
     if(!location.province.trim()||!location.city.trim()||!location.suburb.trim())return setMessage('Province, city and suburb are required.');
-    if(isFound&&!whatsappRequested)return setMessage('WhatsApp contact consent is required when you have found the animal so the owner can arrange a safe handover.');
+    if(isFound&&!whatsappRequested)return setMessage('WhatsApp contact consent is required when you have found the pet so the owner can arrange a safe handover.');
     setBusy(true);setMessage('');
     try{
       await addSighting(alert.id,{location,details,seenAt:seenAt.toISOString(),area:formatGeneralLocation(location),when:formatLastSeen(seenAt),whatsappRequested,responseType});
@@ -35,13 +35,13 @@ export default function Sighting(){
     }catch(error){setMessage(error.message);setBusy(false)}
   }
   const locationComplete=location.province.trim()&&location.city.trim()&&location.suburb.trim();
-  return <Screen title={`${isFound?'I found':'I saw'} ${alert.name}`} lead={isFound?'Tell the owner where the animal is currently safe.':'This sighting goes privately to the owner.'}>
-    <Stack.Screen options={{title:isFound?'Found animal':'Send a sighting'}}/>
+  return <Screen title={`${isFound?'I found':'I saw'} ${alert.name}`} lead={isFound?'Tell the owner where the pet is currently safe.':'This sighting goes privately to the owner.'}>
+    <Stack.Screen options={{title:isFound?'Found pet':'Send a sighting'}}/>
     <Card><Text style={s.h2}>{alert.id}</Text><Text style={s.body}>Share only a general location here. You can provide an exact location directly to the owner at your discretion.</Text></Card>
     <LocationFields title={isFound?'Current general location':'Sighting location'} value={location} onChange={setLocation}/>
-    <Field label="Additional location information (optional)" value={details} onChangeText={setDetails} placeholder={isFound?'Where the animal is safe or how it was secured':'Landmark, road or direction of travel'} multiline/>
+    <Field label="Additional location information (optional)" value={details} onChangeText={setDetails} placeholder={isFound?'Where the pet is safe or how it was secured':'Landmark, road or direction of travel'} multiline/>
     <DateTimeFields value={seenAt} onChange={setSeenAt}/>
-    <Card><Text style={s.h2}>{isFound?'Contact required for handover':'Contact request (optional)'}</Text><Text style={s.body}>{isFound?'Because the animal is in your care, the owner needs a safe way to arrange identification and handover.':'You can ask the owner to contact you after reviewing this sighting.'} Your mobile number remains private unless the owner accepts and starts the WhatsApp conversation.</Text><ContactCheckbox checked={whatsappRequested} onPress={()=>setWhatsappRequested(value=>!value)}/>{isFound&&!whatsappRequested?<Text style={[s.muted,{color:colors.error}]}>Select this checkbox before sending a Found update.</Text>:null}<Text style={s.muted}>A found or sighted report does not prove that this is the same animal. Confirm distinctive markings, photos or a microchip before meeting or handing over an animal. Be cautious of anyone demanding money or a reward.</Text></Card>
+    <Card><Text style={s.h2}>{isFound?'Contact required for handover':'Contact request (optional)'}</Text><Text style={s.body}>{isFound?'Because the pet is in your care, the owner needs a safe way to arrange identification and handover.':'You can ask the owner to contact you after reviewing this sighting.'} Your mobile number remains private unless the owner accepts and starts the WhatsApp conversation.</Text><ContactCheckbox checked={whatsappRequested} onPress={()=>setWhatsappRequested(value=>!value)}/>{isFound&&!whatsappRequested?<Text style={[s.muted,{color:colors.error}]}>Select this checkbox before sending a Found update.</Text>:null}<Text style={s.muted}>A found or sighted report does not prove that this is the same pet. Confirm distinctive markings, photos or a microchip before meeting or handing over a pet. Be cautious of anyone demanding money or a reward.</Text></Card>
     {message?<Text style={[s.body,{color:colors.error}]}>{message}</Text>:null}
     <Button title={busy?'Sending...':session?(isFound?'Send found update':'Send private sighting'):'Log in & keep these details'} icon={isFound?'home-heart':'eye'} disabled={busy||!locationComplete||(isFound&&!whatsappRequested)} onPress={send}/>
   </Screen>;

@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react';
-import {Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useEffect,useRef,useState} from 'react';
+import {Alert,Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {router,useSegments} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -9,9 +9,19 @@ import {colors,radius,spacing} from './theme';
 
 const navItems=[['home','home','Home'],['browse','magnify','Browse'],['report','paw','Report'],['following','heart-outline','Following'],['profile','account','Profile']];
 function DetailTabs(){const insets=useSafeAreaInsets(),{pendingContactCount}=useStore();return <View style={[s.detailTabs,{paddingBottom:Math.max(insets.bottom,8)}]}>{navItems.map(([route,icon,label])=><Pressable key={route} style={s.detailTab} onPress={()=>router.replace(`/${route}`)}><View><MaterialCommunityIcons name={icon} size={route==='report'?28:24} color={colors.muted}/>{route==='profile'&&pendingContactCount?<View style={s.navBadge}><Text style={s.navBadgeText}>{pendingContactCount>99?'99+':pendingContactCount}</Text></View>:null}</View><Text style={s.detailTabText}>{label}</Text></Pressable>)}</View>}
-export function Screen({children,title,lead}){
+export function Screen({children,title,lead,onRefresh}){
   const segments=useSegments(),{session,profile}=useAuth(),inTabs=segments[0]==='(tabs)',isRequiredProfile=segments[0]==='complete-profile'&&!profile?.profile_completed,showTabs=!inTabs&&!!session&&!isRequiredProfile;
   const [keyboardVisible,setKeyboardVisible]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
+  const refreshInProgress=useRef(false);
+  async function refresh(){
+    if(refreshInProgress.current)return;
+    refreshInProgress.current=true;
+    setRefreshing(true);
+    try{await onRefresh()}
+    catch{Alert.alert('Could not refresh','Please check your connection and try again.')}
+    finally{refreshInProgress.current=false;setRefreshing(false)}
+  }
   useEffect(()=>{
     const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboardVisible(true));
     const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboardVisible(false));
@@ -19,7 +29,7 @@ export function Screen({children,title,lead}){
   },[]);
   const bottomPadding=keyboardVisible?(showTabs?180:140):(showTabs?96:48);
   return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?88:0}>
-    <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding}]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+    <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding}]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary}/>:undefined}>
       {title&&<Text style={s.h1}>{title}</Text>}{lead&&<Text style={s.lead}>{lead}</Text>}{children}
     </ScrollView>
     {showTabs?<DetailTabs/>:null}
@@ -30,9 +40,12 @@ export function Button({title,onPress,kind='primary',icon,disabled}){return <Pre
 export function Field({label,value,onChangeText,placeholder,multiline,...props}){return <View style={{gap:6}}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted} multiline={multiline} style={[s.input,multiline&&{height:92,textAlignVertical:'top'}]} {...props}/></View>}
 export function PasswordField({label,value,onChangeText,autoComplete}){const [visible,setVisible]=useState(false);return <View style={{gap:6}}><Text style={s.label}>{label}</Text><View style={s.passwordWrap}><TextInput value={value} onChangeText={onChangeText} secureTextEntry={!visible} autoComplete={autoComplete} autoCapitalize="none" style={s.passwordInput}/><Pressable accessibilityRole="button" accessibilityLabel={`${visible?'Hide':'Show'} ${label.toLowerCase()}`} hitSlop={8} onPress={()=>setVisible(current=>!current)} style={s.passwordToggle}><MaterialCommunityIcons name={visible?'eye-off-outline':'eye-outline'} size={22} color={colors.primary}/><Text style={s.passwordToggleText}>{visible?'Hide':'Show'}</Text></Pressable></View></View>}
 export function Status({value='missing'}){const safe=value==='safe'||value==='reunited'||value==='found'||value==='resolved',sighted=value==='sighted';const tint=safe?colors.reunitedTint:sighted?colors.sightingTint:colors.missingTint,color=safe?colors.reunited:sighted?colors.sighting:colors.missing,textColor=safe?colors.reunited:sighted?colors.sighting:colors.missingText;return <View style={[s.chip,{backgroundColor:tint}]}><MaterialCommunityIcons name={safe?'home-heart':sighted?'eye':'alert-circle'} size={15} color={color}/><Text style={[s.chipText,{color:textColor}]}>{value==='closed'?'CLOSED':value.toUpperCase()}</Text></View>}
-export function AlertCard({alert,onPress,noticeCount=0}){return <Pressable onPress={onPress} style={[s.card,s.listCard]}><Image source={alert.photo} style={s.thumbnail}/><View style={s.listBody}><View style={s.row}><Status value={alert.status}/><Text style={s.ref}>{alert.id}</Text></View><Text style={s.h2}>{alert.name}</Text><Text style={s.body} numberOfLines={2}>{alert.type} · {alert.area}</Text>{noticeCount?<View style={s.requestNotice}><MaterialCommunityIcons name="message-alert" size={15} color={colors.error}/><Text style={s.requestNoticeText}>{noticeCount} contact {noticeCount===1?'request':'requests'}</Text></View>:null}</View><MaterialCommunityIcons name="chevron-right" size={28} color={colors.muted}/></Pressable>}
+export function AlertCard({alert,onPress,noticeCount=0,compact=false,responseCount=0}){return <Pressable onPress={onPress} style={[s.card,s.listCard,compact&&s.compactAlertCard]}><Image source={alert.photo} style={[s.thumbnail,compact&&s.compactAlertThumbnail]}/><View style={[s.listBody,compact&&s.compactAlertBody]}><View style={s.row}><Status value={alert.status}/><Text style={s.ref}>{alert.id}</Text></View><Text style={s.h2}>{alert.name}</Text><Text style={s.body} numberOfLines={compact?1:2}>{alert.type} · {alert.area}</Text>{compact&&responseCount>0?<Text style={s.muted}>{responseCount} {responseCount===1?'response':'responses'}</Text>:null}{noticeCount?<View style={s.requestNotice}><MaterialCommunityIcons name="message-alert" size={15} color={colors.error}/><Text style={s.requestNoticeText}>{noticeCount} contact {noticeCount===1?'request':'requests'}</Text></View>:null}</View><MaterialCommunityIcons name="chevron-right" size={28} color={colors.muted}/></Pressable>}
 
 const s=StyleSheet.create({
+  compactAlertCard:{minHeight:84,padding:10,gap:10},
+  compactAlertThumbnail:{width:60,height:60},
+  compactAlertBody:{gap:3},
   screen:{flex:1,backgroundColor:colors.background},content:{padding:spacing.xl,paddingBottom:48,gap:spacing.lg},
   detailTabs:{minHeight:64,flexDirection:'row',paddingTop:7,backgroundColor:colors.surface,borderTopWidth:1,borderTopColor:colors.border},detailTab:{flex:1,alignItems:'center',justifyContent:'center',gap:2},detailTabText:{fontFamily:'Nunito_700Bold',fontSize:11,color:colors.muted},navBadge:{position:'absolute',right:-13,top:-7,minWidth:18,height:18,paddingHorizontal:4,borderRadius:9,alignItems:'center',justifyContent:'center',backgroundColor:colors.error},navBadgeText:{fontFamily:'Nunito_800ExtraBold',fontSize:10,color:'white'},
   h1:{fontFamily:'Nunito_800ExtraBold',fontSize:28,lineHeight:34,color:colors.text},h2:{fontFamily:'Nunito_700Bold',fontSize:17,lineHeight:22,color:colors.text},lead:{fontFamily:'Nunito_400Regular',fontSize:15,lineHeight:22,color:colors.muted,marginTop:-8},body:{fontFamily:'Nunito_400Regular',fontSize:15,lineHeight:22,color:colors.text},muted:{fontFamily:'Nunito_600SemiBold',fontSize:13,lineHeight:18,color:colors.muted},

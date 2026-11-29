@@ -24,7 +24,7 @@ export default function Signup(){
     }
     router.replace('/complete-profile');
   }
-  return <Screen title="Create your account" lead="Join your community and help missing animals get home.">
+  return <Screen title="Create your account" lead="Join your community and help missing pets get home.">
     <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email"/>
     <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="new-password"/>
     <PasswordField label="Confirm password" value={confirm} onChangeText={setConfirm} autoComplete="new-password"/>

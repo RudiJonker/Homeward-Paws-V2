@@ -1,18 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
+import {unregisterCurrentDeviceFromPush} from './push-notifications';
 
 const C=createContext(null),PENDING='hpv2:pending-action',PENDING_EMAIL='hpv2:pending-verification-email';
 
 export function AuthProvider({children}){
   const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[loading,setLoading]=useState(true),[pendingAction,setPendingState]=useState(null),[pendingVerificationEmail,setPendingEmailState]=useState('');
   const activeUserId=useRef(null);
-  const refreshProfile=useCallback(async userId=>{
+  const profileRequest=useRef(null);
+  const refreshProfile=useCallback(async (userId,{reuse=false}={})=>{
     if(!supabase||!userId){setProfile(null);return null}
-    const {data,error}=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();
-    if(error)throw error;
-    if(activeUserId.current===userId)setProfile(data);
-    return data;
+    if(reuse&&profileRequest.current?.userId===userId)return profileRequest.current.promise;
+    const promise=(async()=>{
+      const {data,error}=await supabase.from('profiles').select('*').eq('id',userId).maybeSingle();
+      if(error)throw error;
+      if(activeUserId.current===userId&&profileRequest.current?.promise===promise)setProfile(data);
+      return data;
+    })();
+    profileRequest.current={userId,promise};
+    try{return await promise}finally{
+      if(profileRequest.current?.promise===promise)profileRequest.current=null;
+    }
   },[]);
   useEffect(()=>{
     let live=true;
@@ -23,14 +32,18 @@ export function AuthProvider({children}){
       setSession(next);setProfile(null);
       if(saved)try{setPendingState(JSON.parse(saved))}catch{}
       if(savedEmail)setPendingEmailState(savedEmail);
-      if(next)try{await refreshProfile(next.user.id)}catch{}
+      if(next)try{await refreshProfile(next.user.id,{reuse:true})}catch{}
       if(live)setLoading(false);
     });
     const {data}=supabase.auth.onAuthStateChange((_event,next)=>{
       const userId=next?.user.id||null;
+      const changed=activeUserId.current!==userId;
       activeUserId.current=userId;
-      setSession(next);setProfile(null);
-      if(userId)setTimeout(()=>refreshProfile(userId).catch(()=>{}),0);
+      setSession(next);
+      if(changed){profileRequest.current=null;setProfile(null)}
+      if(changed&&userId)setTimeout(()=>{
+        if(live&&activeUserId.current===userId)refreshProfile(userId,{reuse:true}).catch(()=>{});
+      },0);
     });
     return()=>{live=false;data.subscription.unsubscribe()};
   },[refreshProfile]);
@@ -46,10 +59,18 @@ export function AuthProvider({children}){
     else await AsyncStorage.removeItem(PENDING_EMAIL);
   },[]);
   const signOut=useCallback(async()=>{
-    activeUserId.current=null;setProfile(null);setPendingState(null);
-    await AsyncStorage.removeItem(PENDING);
+    const controller=new AbortController();
+    let timeout;
+    try{
+      await Promise.race([
+        unregisterCurrentDeviceFromPush(controller.signal),
+        new Promise(resolve=>{timeout=setTimeout(()=>{controller.abort();resolve()},2000)}),
+      ]);
+    }catch{}finally{clearTimeout(timeout)}
     const {error}=await supabase.auth.signOut();
     if(error)throw error;
+    setPendingState(null);
+    await AsyncStorage.removeItem(PENDING);
   },[]);
   const value=useMemo(()=>({session,profile,loading,refreshProfile,pendingAction,setPendingAction,pendingVerificationEmail,setPendingVerificationEmail,signOut}),[session,profile,loading,refreshProfile,pendingAction,setPendingAction,pendingVerificationEmail,setPendingVerificationEmail,signOut]);
   return <C.Provider value={value}>{children}</C.Provider>;

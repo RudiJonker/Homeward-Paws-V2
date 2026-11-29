@@ -46,9 +46,9 @@ export default function Missing(){
   const locationComplete=location.province.trim()&&location.city.trim()&&location.suburb.trim();
   return <Screen title="Publish a missing alert" lead="Check the public details, then share it quickly.">
     {!session?<Card><Text style={s.body}>Sign in and complete your profile to publish. Your report journey will resume afterwards.</Text><Button title="Log in to continue" onPress={requireLogin}/></Card>:null}
-    <Text style={s.label}>Choose saved animal</Text>
+    <Text style={s.label}>Choose saved pet</Text>
     {animals.map(item=><Pressable key={item.id} onPress={()=>select(item.id)} style={[s.card,item.id===animalId&&{borderColor:colors.primary,backgroundColor:colors.primaryLight}]}><Text style={s.h2}>{item.name}</Text><Text style={s.body}>{item.type} · {item.area}</Text></Pressable>)}
-    <Button title="Add animal now" kind="secondary" onPress={addAnimal}/>
+    <Button title="Add pet now" kind="secondary" onPress={addAnimal}/>
     {animal?<Card><Image source={animal.photo} style={s.photo}/><Text style={s.h2}>Public preview</Text><Text style={s.body}>{animal.name} · {animal.type}</Text><Text style={s.body}>{animal.description}</Text><Text style={s.muted}>Only an approximate public area is shown.</Text></Card>:null}
     {!notSure?<DateTimeFields value={lastSeenAt} onChange={setLastSeenAt}/>:<Text style={s.body}>Last seen time: Not sure</Text>}
     <Button title={notSure?'Choose date and time':'Not sure'} kind="secondary" onPress={()=>setNotSure(value=>!value)}/>

@@ -14,7 +14,7 @@ export default function Profile(){
   const {animals,alerts,pendingContactCount}=useStore();
   const {session,profile,signOut}=useAuth();
   const [menuOpen,setMenuOpen]=useState(false),[deleting,setDeleting]=useState(false);
-  if(!session)return <Screen title="Profile" lead="Sign in to manage your private profile and animals."><Button title="Log in" onPress={()=>router.push('/login')}/><Button title="Create account" kind="secondary" onPress={()=>router.push('/signup')}/></Screen>;
+  if(!session)return <Screen title="Profile" lead="Sign in to manage your private profile and pets."><Button title="Log in" onPress={()=>router.push('/login')}/><Button title="Create account" kind="secondary" onPress={()=>router.push('/signup')}/></Screen>;
   function go(path){setMenuOpen(false);router.push(path)}
   async function removeStorageFolder(bucket){
     const {data,error}=await supabase.storage.from(bucket).list(session.user.id,{limit:1000});if(error)throw error;
@@ -31,7 +31,7 @@ export default function Profile(){
   }
   function confirmDelete(){
     setMenuOpen(false);
-    Alert.alert('Delete your account?','This removes your profile, animals and stored photos. This action cannot be undone.',[
+    Alert.alert('Delete your account?','This removes your profile, pets and stored photos. This action cannot be undone.',[
       {text:'Cancel',style:'cancel'},
       {text:'Continue',style:'destructive',onPress:()=>Alert.alert('Permanently delete account?','This is your final confirmation. Your Homeward Paws account will be permanently deleted.',[
         {text:'Keep account',style:'cancel'},
@@ -41,16 +41,16 @@ export default function Profile(){
   }
   return <>
     <Screen>
-      <View style={local.header}><Text style={s.h1}>{profile?.display_name||session.user.email}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Open profile menu${pendingContactCount?`, ${pendingContactCount} pending contact requests`:''}`} onPress={()=>setMenuOpen(true)} style={local.menuButton}><MaterialCommunityIcons name="menu" size={30} color={colors.text}/>{pendingContactCount?<View style={[local.badge,local.menuBadge]}><Text style={local.badgeText}>{pendingContactCount>99?'99+':pendingContactCount}</Text></View>:null}</Pressable></View>
-      <Text style={s.h2}>My Animals</Text>
+      <View style={local.header}><Text style={s.h1}>{profile?.display_name||'Profile'}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Open profile menu${pendingContactCount?`, ${pendingContactCount} pending contact requests`:''}`} onPress={()=>setMenuOpen(true)} style={local.menuButton}><MaterialCommunityIcons name="menu" size={30} color={colors.text}/>{pendingContactCount?<View style={[local.badge,local.menuBadge]}><Text style={local.badgeText}>{pendingContactCount>99?'99+':pendingContactCount}</Text></View>:null}</Pressable></View>
+      <Text style={s.h2}>My Pets</Text>
       {animals.map(animal=>{const status=alerts.some(item=>item.animalId===animal.id&&item.ownerId===session.user.id&&item.status==='missing')?'missing':'safe';return <Pressable key={animal.id} style={[s.card,s.listCard]} onPress={()=>router.push(`/animal/${animal.id}`)}><Image source={animal.photo} style={s.thumbnail}/><View style={s.listBody}><Text style={s.h2}>{animal.name}</Text><Text style={s.body} numberOfLines={2}>{animal.type} · {animal.area}</Text><Status value={status}/></View><MaterialCommunityIcons name="chevron-right" size={28} color={colors.muted}/></Pressable>})}
-      {!animals.length?<Text style={s.body}>No animals saved yet.</Text>:null}
+      {!animals.length?<Text style={s.body}>No pets saved yet.</Text>:null}
     </Screen>
     <Modal visible={menuOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>setMenuOpen(false)}>
       <Pressable style={local.backdrop} onPress={()=>setMenuOpen(false)}><Pressable style={local.menu} onPress={()=>{}}>
         <View style={local.menuHeader}><Text style={s.h2}>Profile menu</Text><Pressable accessibilityRole="button" accessibilityLabel="Close profile menu" onPress={()=>setMenuOpen(false)} hitSlop={8}><MaterialCommunityIcons name="close" size={27} color={colors.text}/></Pressable></View>
         <MenuItem icon="account-edit-outline" label="Edit my profile" onPress={()=>go('/complete-profile')}/>
-        <MenuItem icon="paw" label="Add an animal" onPress={()=>go('/animal/new')}/>
+        <MenuItem icon="paw" label="Add a pet" onPress={()=>go('/animal/new')}/>
         <MenuItem icon="alert-circle-outline" label="My reports" badge={pendingContactCount} onPress={()=>go('/my-reports')}/>
         <MenuItem icon="history" label="Past cases" onPress={()=>go('/past-cases')}/>
         <View style={local.divider}/>

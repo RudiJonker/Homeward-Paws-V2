@@ -27,8 +27,8 @@ export default function ReportFound(){
   async function submit(){
     if(!session)return router.push('/login');
     const type=typeChoice==='Other'?otherType.trim():typeChoice;
-    if(!photo)return setMessage('Add a clear photo of the found animal.');
-    if(!type)return setMessage('Select the animal type.');
+    if(!photo)return setMessage('Add a clear photo of the found pet.');
+    if(!type)return setMessage('Select the pet type.');
     if(!description.trim())return setMessage('Add a short description or identifiable features.');
     if(!location.province.trim()||!location.city.trim()||!location.suburb.trim())return setMessage('Province, city and suburb are required.');
     setBusy(true);setMessage('');let photoPath;
@@ -40,15 +40,15 @@ export default function ReportFound(){
     }catch(error){if(photoPath)await supabase.storage.from('animal-photos').remove([photoPath]);setMessage(error.message);setBusy(false)}
   }
   const complete=photo&&typeChoice&&(typeChoice!=='Other'||otherType.trim())&&description.trim()&&location.province.trim()&&location.city.trim()&&location.suburb.trim();
-  return <Screen title="Report a found animal" lead="Use this when the animal is currently safe or in your care.">
-    <Text style={s.muted}>Before publishing, check Browse → Missing where possible. If you recognise an existing animal, open that alert and choose “I found this animal” instead.</Text>
+  return <Screen title="Report a found pet" lead="Use this when the pet is currently safe or in your care.">
+    <Text style={s.muted}>Before publishing, check Browse → Missing where possible. If you recognise an existing pet, open that alert and choose “I found this pet” instead.</Text>
     {photo?<Image source={{uri:photo.uri}} style={s.photo}/>:null}
     <Button title={photo?'Change photo':'Add photo'} kind="secondary" icon="camera" onPress={pick}/>
-    <View style={{gap:8}}><Text style={s.label}>Animal type</Text><Pills value={typeChoice} onChange={setTypeChoice}/></View>
-    {typeChoice==='Other'?<Field label="Other animal type" value={otherType} onChangeText={setOtherType}/>:null}
+    <View style={{gap:8}}><Text style={s.label}>Pet type</Text><Pills value={typeChoice} onChange={setTypeChoice}/></View>
+    {typeChoice==='Other'?<Field label="Other pet type" value={otherType} onChangeText={setOtherType}/>:null}
     <Field label="Description and identifiable features" value={description} onChangeText={setDescription} multiline placeholder="Colour, size, collar, markings or condition"/>
-    <LocationFields title="Where the animal was found" value={location} onChange={setLocation}/>
-    <Field label="Additional location information (optional)" value={details} onChangeText={setDetails} multiline placeholder="Landmark or where the animal is currently safe"/>
+    <LocationFields title="Where the pet was found" value={location} onChange={setLocation}/>
+    <Field label="Additional location information (optional)" value={details} onChangeText={setDetails} multiline placeholder="Landmark or where the pet is currently safe"/>
     <DateTimeFields label="Date and time found" value={foundAt} onChange={setFoundAt}/>
     <Text style={s.muted}>Only the general location is public. Your mobile number is never displayed on the report.</Text>
     {message?<Text style={[s.body,{color:colors.error}]}>{message}</Text>:null}

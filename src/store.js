@@ -1,4 +1,5 @@
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
+import {AppState} from 'react-native';
 import {useAuth} from './auth';
 import {supabase} from './supabase';
 
@@ -54,10 +55,12 @@ export function StoreProvider({children}){
       name:alert.animal_name,type:alert.animal_type,description:alert.description,
       area:[alert.suburb,alert.city,alert.province].filter(Boolean).join(', '),province:alert.province,city:alert.city,suburb:alert.suburb,
       lastSeen:alert.last_seen_unknown?'Not sure':new Date(alert.last_seen_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),
-      lastSeenAt:alert.last_seen_at,createdAt:alert.created_at,extra:alert.extra_details,whatsapp:alert.whatsapp_enabled,status:alert.status,
+      lastSeenAt:alert.last_seen_at,createdAt:alert.created_at,updatedAt:alert.updated_at,reunitedAt:alert.reunion_confirmed_at,extra:alert.extra_details,whatsapp:alert.whatsapp_enabled,status:alert.status,
       photo:await signedAnimalPhoto(alert.photo_path,alert.animal_type),photoPath:alert.photo_path,
       sightings:sightingRows.filter(item=>item.alert_reference===alert.reference).map(item=>({
         id:item.id,
+        authorId:item.author_id,
+        createdAt:item.created_at,
         responseType:item.response_type||'sighted',
         whatsappRequested:item.whatsapp_requested,
         contactStatus:item.contact_status,
@@ -76,9 +79,9 @@ export function StoreProvider({children}){
     if(error)throw error;
     const rows=await Promise.all((data||[]).map(async report=>({
       databaseId:report.id,id:report.reference,ownerId:report.reporter_id,ownerName:report.reporter_display_name||'Homeward Paws member',
-      name:'Found animal',type:report.animal_type,description:report.description,
+      name:'Found pet',type:report.animal_type,description:report.description,
       area:[report.suburb,report.city,report.province].filter(Boolean).join(', '),province:report.province,city:report.city,suburb:report.suburb,
-      foundAt:report.found_at,foundWhen:new Date(report.found_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),createdAt:report.created_at,reunitedAt:report.reunited_at,
+      foundAt:report.found_at,foundWhen:new Date(report.found_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),createdAt:report.created_at,reunitedAt:report.reunited_at,reunionStory:report.reunion_story||'',
       extra:report.location_details,status:report.status,photoPath:report.photo_path,photo:await signedAnimalPhoto(report.photo_path,report.animal_type),
       contacts:contactRows.filter(item=>item.report_reference===report.reference),
     })));
@@ -90,7 +93,7 @@ export function StoreProvider({children}){
     if(userId){const {data:contacts,error:contactError}=await supabase.from('sighted_report_contacts').select('*').order('created_at',{ascending:true});if(contactError)throw contactError;contactRows=contacts||[]}
     const {data,error}=await supabase.from('sighted_reports').select('*').order('created_at',{ascending:false});if(error)throw error;
     const rows=await Promise.all((data||[]).map(async report=>({
-      databaseId:report.id,id:report.reference,ownerId:report.reporter_id,ownerName:report.reporter_display_name||'Homeward Paws member',name:'Sighted animal',type:report.animal_type,description:report.description,
+      databaseId:report.id,id:report.reference,ownerId:report.reporter_id,ownerName:report.reporter_display_name||'Homeward Paws member',name:'Sighted pet',type:report.animal_type,description:report.description,
       area:[report.suburb,report.city,report.province].filter(Boolean).join(', '),province:report.province,city:report.city,suburb:report.suburb,
       sightedAt:report.sighted_at,sightedWhen:new Date(report.sighted_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),createdAt:report.created_at,
       extra:report.location_details,status:report.status,photoPath:report.photo_path,photo:await signedAnimalPhoto(report.photo_path,report.animal_type),contacts:contactRows.filter(item=>item.report_reference===report.reference),
@@ -104,6 +107,14 @@ export function StoreProvider({children}){
     loadAlerts().catch(()=>{});loadFoundReports().catch(()=>{});loadSightedReports().catch(()=>{});
   },[userId,loadAnimals,loadAlerts,loadFoundReports,loadSightedReports]);
 
+  useEffect(()=>{
+    if(!userId)return;
+    const subscription=AppState.addEventListener('change',state=>{
+      if(state==='active')loadAlerts().catch(()=>{});
+    });
+    return()=>subscription.remove();
+  },[userId,loadAlerts]);
+
   const pendingContactCount=userId?
     alerts.filter(item=>item.ownerId===userId).reduce((total,item)=>total+item.sightings.filter(response=>response.contactStatus==='pending').length,0)+
     foundReports.filter(item=>item.ownerId===userId).reduce((total,item)=>total+item.contacts.filter(request=>request.contact_status==='pending').length,0)+
@@ -111,14 +122,19 @@ export function StoreProvider({children}){
 
   const api=useMemo(()=>({
     role:session?'member':'guest',animals,alerts,foundReports,sightedReports,following,pendingContactCount,loadAnimals,loadAlerts,loadFoundReports,loadSightedReports,
+    async refreshReports(){
+      const results=await Promise.allSettled([loadAlerts(),loadFoundReports(),loadSightedReports()]);
+      const failed=results.find(result=>result.status==='rejected');
+      if(failed)throw failed.reason;
+    },
     async saveAnimal(animal){
-      if(!userId)throw new Error('Sign in to save an animal.');
+      if(!userId)throw new Error('Sign in to save a pet.');
       const row={owner_id:userId,name:animal.name.trim(),animal_type:animal.type.trim(),description:animal.description.trim(),usual_area:animal.area.trim(),home_province:animal.location.province.trim(),home_city:animal.location.city.trim(),home_suburb:animal.location.suburb.trim(),use_owner_location:animal.useOwnerLocation,photo_path:animal.photoPath||null,photo_paths:animal.photoPaths,breed:animal.breed.trim(),colours:animal.colours,sex:animal.sex,approximate_age:Number(animal.age),age_unit:animal.ageUnit,identifiable_features:animal.features.trim(),has_medical_requirements:animal.hasMedical,medical_requirements:animal.hasMedical?animal.medical.trim():'',chipped:animal.chipped,approach_guidance:animal.approach};
       const query=animal.id&&animal.id!=='new'?supabase.from('animals').update(row).eq('id',animal.id).eq('owner_id',userId).select().single():supabase.from('animals').insert(row).select().single();
       const {data,error}=await query;if(error)throw error;await Promise.all([loadAnimals(),loadAlerts()]);return data.id;
     },
     async removeAnimal(animal){
-      if(!userId)throw new Error('Sign in to remove an animal.');
+      if(!userId)throw new Error('Sign in to remove a pet.');
       const {error}=await supabase.from('animals').delete().eq('id',animal.id).eq('owner_id',userId);if(error)throw error;
       const paths=[...new Set([...(animal.photoPaths||[]),animal.photoPath].filter(Boolean))];
       if(paths.length){const {error:photoError}=await supabase.storage.from('animal-photos').remove(paths);if(photoError)throw photoError}
@@ -126,7 +142,7 @@ export function StoreProvider({children}){
     },
     async publish(report){
       if(!userId)throw new Error('Sign in to publish.');
-      const animal=animals.find(item=>item.id===report.animalId);if(!animal)throw new Error('Choose an animal before publishing.');
+      const animal=animals.find(item=>item.id===report.animalId);if(!animal)throw new Error('Choose a pet before publishing.');
       const row={owner_id:userId,animal_id:animal.id,animal_name:animal.name,animal_type:animal.type,description:animal.description,photo_path:animal.photoPath||null,last_seen_at:report.lastSeenAt,last_seen_unknown:!report.lastSeenAt,province:report.province,city:report.city,suburb:report.suburb,extra_details:report.extra||''};
       const {data,error}=await supabase.from('missing_alerts').insert(row).select('reference').single();if(error)throw error;
       await loadAlerts();return data.reference;
@@ -159,10 +175,9 @@ export function StoreProvider({children}){
       if(error?.code==='23505')throw new Error('You have already asked the finder to contact you.');
       if(error)throw error;await loadFoundReports();
     },
-    async endFoundReport(reference,status){
+    async endFoundReport(reference){
       if(!userId)throw new Error('Sign in to manage this report.');
-      if(status!=='reunited'&&status!=='closed')throw new Error('Invalid Found report status.');
-      const {error}=await supabase.from('found_reports').update({status,reunited_at:status==='reunited'?new Date().toISOString():null}).eq('reference',reference).eq('reporter_id',userId);
+      const {error}=await supabase.from('found_reports').update({status:'closed'}).eq('reference',reference).eq('reporter_id',userId).select('reference').single();
       if(error)throw error;await loadFoundReports();
     },
     async toggleFollow(reference){

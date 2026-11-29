@@ -10,7 +10,7 @@ export default function Manage(){
   if(!alert)return <Screen title="Alert unavailable"/>;
   if(alert.ownerId!==session?.user.id)return <Screen title="Private owner view" lead="Only the member who posted this alert can manage it."><Button title="View public alert" onPress={()=>router.replace(`/alert/${alert.id}`)}/></Screen>;
   function finish(status){
-    Alert.alert(status==='reunited'?'Mark reunited?':'Close without reunion?',status==='reunited'?'This removes the alert from Browse and moves it to past cases.':'This closes the alert without saying the animal was reunited.',[
+    Alert.alert(status==='reunited'?'Mark reunited?':'Close without reunion?',status==='reunited'?'This removes the alert from Browse and moves it to past cases.':'This closes the alert without saying the pet was reunited.',[
       {text:'Cancel',style:'cancel'},
       {text:'Confirm',onPress:async()=>{try{await endAlert(alert.id,status);router.replace('/profile')}catch(error){Alert.alert('Alert could not be updated',error.message)}}},
     ]);

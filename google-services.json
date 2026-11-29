@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "303494927525",
+    "project_id": "homeward-paws-61173",
+    "storage_bucket": "homeward-paws-61173.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:303494927525:android:f5d92484705db45300294c",
+        "android_client_info": {
+          "package_name": "com.rudij.homewardpawsv2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0qDA7RQFXN0Hz6BRCUR3Mc9w-pN0U-xM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

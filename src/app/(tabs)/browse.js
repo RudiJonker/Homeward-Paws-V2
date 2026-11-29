@@ -11,7 +11,9 @@ import {colors,radius,spacing} from '../../theme';
 const PROVINCES=['Eastern Cape','Free State','Gauteng','KwaZulu-Natal','Limpopo','Mpumalanga','North West','Northern Cape','Western Cape'];
 const TYPES=['All','Dog','Cat','Bird','Farm Animal','Horse','Other'];
 const DATES=[['all','All'],['today','Today'],['7','7 days'],['30','30 days']];
-const BROWSE_TABS=[['missing','Missing'],['found','Found'],['sighted','Sighted']];
+const BROWSE_TABS=[['missing','Missing'],['found','Found'],['sighted','Sighted'],['reunited','Reunited']];
+const RESULT_LABELS={missing:['missing pet','missing pets'],found:['found pet report','found pet reports'],sighted:['sighting report','sighting reports'],reunited:['reunited pet report','reunited pet reports']};
+const RESULT_ICONS={missing:'map-search-outline',found:'home-search-outline',sighted:'eye-outline',reunited:'home-heart'};
 const STANDARD_TYPES=TYPES.slice(1,-1);
 const same=(a,b)=>(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
 const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -27,71 +29,82 @@ function SelectField({label,value,options,allLabel,onChange,disabled}){
 }
 
 export default function Browse(){
-  const {alerts,foundReports,sightedReports}=useStore(),{profile}=useAuth(),profileLocation=splitGeneralLocation(profile);
+  const {alerts,foundReports,sightedReports,refreshReports}=useStore(),{profile}=useAuth(),profileLocation=splitGeneralLocation(profile);
   const [view,setView]=useState('missing');
-  const [q,setQ]=useState(''),[scope,setScope]=useState('all'),[searchOpen,setSearchOpen]=useState(true),[moreOpen,setMoreOpen]=useState(false);
+  const [q,setQ]=useState(''),[scope,setScope]=useState('all'),[searchOpen,setSearchOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false);
   const [province,setProvince]=useState(''),[city,setCity]=useState(''),[suburb,setSuburb]=useState(''),[animalType,setAnimalType]=useState('All'),[dateRange,setDateRange]=useState('all');
-  const [filterNow]=useState(()=>new Date());
+  const filterNow=new Date();
   useEffect(()=>{
-    if(profile?.id){setProvince(profileLocation.province);setCity(profileLocation.city);setSuburb(profileLocation.suburb);setScope('suburb')}
-    else{setProvince('');setCity('');setSuburb('');setScope('all')}
+    setProvince(profile?.id?profileLocation.province:'');setCity('');setSuburb('');
+    setScope(profile?.id&&profileLocation.province?'province':'all');
     setAnimalType('All');setDateRange('all');setQ('');
-  },[profile?.id,profileLocation.province,profileLocation.city,profileLocation.suburb]);
-  const cities=useMemo(()=>unique(alerts.filter(alert=>!province||same(alert.province,province)).map(alert=>alert.city)),[alerts,province]);
-  const suburbs=useMemo(()=>unique(alerts.filter(alert=>(!province||same(alert.province,province))&&(!city||same(alert.city,city))).map(alert=>alert.suburb)),[alerts,province,city]);
+  },[profile?.id,profileLocation.province]);
+  const reunionCutoff=filterNow.getTime()-60*24*60*60*1000;
+  const activeByView=useMemo(()=>{
+    const recentlyReunited=report=>report.status==='reunited'&&Date.parse(report.reunitedAt||report.updatedAt)>=reunionCutoff;
+    if(view==='found')return foundReports.filter(report=>report.status==='found');
+    if(view==='sighted')return sightedReports.filter(report=>report.status==='sighted');
+    if(view==='reunited')return [
+      ...alerts.filter(recentlyReunited),
+      ...foundReports.filter(recentlyReunited).map(report=>({...report,standaloneFound:true})),
+    ];
+    return alerts.filter(report=>report.status==='missing');
+  },[view,alerts,foundReports,sightedReports,reunionCutoff]);
+  const cities=useMemo(()=>unique(activeByView.filter(report=>!province||same(report.province,province)).map(report=>report.city)),[activeByView,province]);
+  const suburbs=useMemo(()=>unique(activeByView.filter(report=>(!province||same(report.province,province))&&(!city||same(report.city,city))).map(report=>report.suburb)),[activeByView,province,city]);
   function chooseScope(next){
     setScope(next);
-    if(next==='suburb'||next==='city'||next==='province'){setProvince(profileLocation.province);setCity(profileLocation.city);setSuburb(profileLocation.suburb)}
-    if(next==='all'){setProvince('');setCity('');setSuburb('')}
+    setProvince(next==='all'?'':profileLocation.province);
+    setCity(next==='city'||next==='suburb'?profileLocation.city:'');
+    setSuburb(next==='suburb'?profileLocation.suburb:'');
   }
   function reset(){
-    if(profile?.id){setProvince(profileLocation.province);setCity(profileLocation.city);setSuburb(profileLocation.suburb);setScope('suburb')}
-    else{setProvince('');setCity('');setSuburb('');setScope('all')}
+    chooseScope(profile?.id&&profileLocation.province?'province':'all');
     setAnimalType('All');setDateRange('all');setQ('');
   }
   function toggleSearch(){setSearchOpen(value=>{if(value)setMoreOpen(false);return !value})}
-  const shown=alerts.filter(alert=>{
-    if(alert.status!=='missing')return false;
-    if(scope==='suburb'&&(!same(alert.province,profileLocation.province)||!same(alert.city,profileLocation.city)||!same(alert.suburb,profileLocation.suburb)))return false;
-    if(scope==='city'&&(!same(alert.province,profileLocation.province)||!same(alert.city,profileLocation.city)))return false;
-    if(scope==='province'&&!same(alert.province,profileLocation.province))return false;
-    if(scope==='custom'&&((province&&!same(alert.province,province))||(city&&!same(alert.city,city))||(suburb&&!same(alert.suburb,suburb))))return false;
-    if(animalType!=='All'&&(animalType==='Other'?STANDARD_TYPES.some(type=>same(alert.type,type)):!same(alert.type,animalType)))return false;
+  const shown=activeByView.filter(report=>{
+    if(scope==='suburb'&&(!same(report.province,profileLocation.province)||!same(report.city,profileLocation.city)||!same(report.suburb,profileLocation.suburb)))return false;
+    if(scope==='city'&&(!same(report.province,profileLocation.province)||!same(report.city,profileLocation.city)))return false;
+    if(scope==='province'&&!same(report.province,profileLocation.province))return false;
+    if(scope==='custom'&&((province&&!same(report.province,province))||(city&&!same(report.city,city))||(suburb&&!same(report.suburb,suburb))))return false;
+    if(animalType!=='All'&&(animalType==='Other'?STANDARD_TYPES.some(type=>same(report.type,type)):!same(report.type,animalType)))return false;
     if(dateRange!=='all'){
-      const created=new Date(alert.createdAt).getTime();let threshold;
+      const created=Date.parse(view==='reunited'?(report.reunitedAt||report.updatedAt):report.createdAt);let threshold;
       if(dateRange==='today'){threshold=new Date(filterNow.getFullYear(),filterNow.getMonth(),filterNow.getDate()).getTime()}
       else threshold=filterNow.getTime()-Number(dateRange)*24*60*60*1000;
       if(!created||created<threshold)return false;
     }
-    return `${alert.name} ${alert.area} ${alert.id}`.toLowerCase().includes(q.trim().toLowerCase());
-  });
-  const foundCutoff=filterNow.getTime()-30*24*60*60*1000;
-  const visibleFoundReports=foundReports.filter(report=>report.status==='found'||(report.status==='reunited'&&new Date(report.reunitedAt).getTime()>=foundCutoff)).sort((a,b)=>{
+    return `${report.name} ${report.type} ${report.description} ${report.area} ${report.id}`.toLowerCase().includes(q.trim().toLowerCase());
+  }).sort((a,b)=>{
+    if(view==='reunited')return Date.parse(b.reunitedAt||b.updatedAt||b.createdAt)-Date.parse(a.reunitedAt||a.updatedAt||a.createdAt);
+    if(view!=='found')return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
     if(a.status==='found'&&b.status!=='found')return -1;if(a.status!=='found'&&b.status==='found')return 1;
     return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
   });
-  return <Screen title="Browse" lead="Browse animal reports in your community.">
+  return <Screen title="Browse" lead="Browse pet reports in your community." onRefresh={refreshReports}>
     <View accessibilityRole="tablist" style={local.browseTabs}>{BROWSE_TABS.map(([value,label])=><BrowseTab key={value} label={label} selected={view===value} onPress={()=>setView(value)}/>)}</View>
-    {view==='missing'?<>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:searchOpen}} onPress={toggleSearch} style={local.searchToggle}><Text style={[s.body,{color:colors.primary,fontFamily:'Nunito_700Bold'}]}>{searchOpen?'Hide search criteria':'Show search criteria'}</Text><MaterialCommunityIcons name={searchOpen?'chevron-up':'chevron-down'} size={25} color={colors.primary}/></Pressable>
     {searchOpen?<>
-      <Field label="Search alerts" value={q} onChangeText={setQ} placeholder="Animal name, area or reference"/>
-      {profile?.id?<View style={{gap:8}}><Text style={s.label}>Search area</Text><View style={local.pills}><Pill label="My suburb" selected={scope==='suburb'} onPress={()=>chooseScope('suburb')}/><Pill label="My city" selected={scope==='city'} onPress={()=>chooseScope('city')}/><Pill label={`All ${profileLocation.province}`} selected={scope==='province'} onPress={()=>chooseScope('province')}/></View></View>:<Text style={s.muted}>Showing missing animals across South Africa. Use More filters to choose an area.</Text>}
+      <Field label="Search reports" value={q} onChangeText={setQ} placeholder="Pet type, area or reference"/>
+      {profile?.id?<View style={{gap:8}}><Text style={s.label}>Search area</Text><View style={local.pills}><Pill label="My suburb" selected={scope==='suburb'} onPress={()=>chooseScope('suburb')}/><Pill label="My city" selected={scope==='city'} onPress={()=>chooseScope('city')}/><Pill label={`All ${profileLocation.province}`} selected={scope==='province'} onPress={()=>chooseScope('province')}/></View></View>:<Text style={s.muted}>Showing {view} pet reports across South Africa. Use More filters to choose an area.</Text>}
       <Button title={moreOpen?'Hide filters':'More filters'} kind="secondary" icon="filter-variant" onPress={()=>setMoreOpen(value=>!value)}/>
       {moreOpen?<View style={local.filters}>
         <Text style={s.h2}>Location</Text>
         <SelectField label="Province" value={province} options={PROVINCES} allLabel="All South Africa" onChange={value=>{setProvince(value);setCity('');setSuburb('');setScope('custom')}}/>
         <SelectField label="City or town" value={city} options={cities} allLabel="All cities" disabled={!province} onChange={value=>{setCity(value);setSuburb('');setScope('custom')}}/>
         <SelectField label="Suburb" value={suburb} options={suburbs} allLabel="All suburbs" disabled={!city} onChange={value=>{setSuburb(value);setScope('custom')}}/>
-        <Text style={s.label}>Animal type</Text><View style={local.pills}>{TYPES.map(type=><Pill key={type} label={type} selected={animalType===type} onPress={()=>setAnimalType(type)}/>)}</View>
-        <Text style={s.label}>Date reported</Text><View style={local.pills}>{DATES.map(([value,label])=><Pill key={value} label={label} selected={dateRange===value} onPress={()=>setDateRange(value)}/>)}</View>
+        <Text style={s.label}>Pet type</Text><View style={local.pills}>{TYPES.map(type=><Pill key={type} label={type} selected={animalType===type} onPress={()=>setAnimalType(type)}/>)}</View>
+        <Text style={s.label}>{view==='reunited'?'Reunion date':'Date reported'}</Text><View style={local.pills}>{DATES.map(([value,label])=><Pill key={value} label={label} selected={dateRange===value} onPress={()=>setDateRange(value)}/>)}</View>
         <Button title="Reset filters" kind="secondary" onPress={reset}/>
       </View>:null}
     </>:null}
-    <Text style={s.muted}>{shown.length} missing {shown.length===1?'animal':'animals'} found</Text>
-    {shown.map(alert=><AlertCard key={alert.id} alert={alert} onPress={()=>router.push(`/alert/${alert.id}`)}/>)}
-    {!shown.length?<View style={local.empty}><MaterialCommunityIcons name="map-search-outline" size={38} color={colors.muted}/><Text style={s.h2}>No missing animals match these filters.</Text><Text style={s.muted}>Try a wider area, a longer date range or reset the filters.</Text></View>:null}
-    </>:view==='found'?<>{visibleFoundReports.map(report=><AlertCard key={report.id} alert={report} onPress={()=>router.push(`/found/${report.id}`)}/>)}{!visibleFoundReports.length?<View style={local.empty}><MaterialCommunityIcons name="home-search-outline" size={38} color={colors.muted}/><Text style={s.h2}>No found animal reports yet.</Text><Text style={s.muted}>Found animals reported by the community will appear here.</Text></View>:null}</>:<>{sightedReports.filter(report=>report.status==='sighted').map(report=><AlertCard key={report.id} alert={report} onPress={()=>router.push(`/sighted/${report.id}`)}/>)}{!sightedReports.some(report=>report.status==='sighted')?<View style={local.empty}><MaterialCommunityIcons name="eye-outline" size={38} color={colors.muted}/><Text style={s.h2}>No sighted animal reports yet.</Text><Text style={s.muted}>Standalone animal sightings will appear here.</Text></View>:null}</>}
+    <Text style={s.muted}>{shown.length} {RESULT_LABELS[view][shown.length===1?0:1]}</Text>
+    {shown.map(report=>{
+      const route=view==='found'||report.standaloneFound?'found':view==='sighted'?'sighted':'alert';
+      return <AlertCard key={`${route}-${report.id}`} alert={report} onPress={()=>router.push(`/${route}/${report.id}`)}/>;
+    })}
+    {!shown.length?<View style={local.empty}><MaterialCommunityIcons name={RESULT_ICONS[view]} size={38} color={colors.muted}/><Text style={s.h2}>No {RESULT_LABELS[view][1]} match these filters.</Text><Text style={s.muted}>Try a wider area, a longer date range or reset the filters.</Text></View>:null}
   </Screen>;
 }
 
