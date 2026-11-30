@@ -7,6 +7,7 @@ import {useAuth} from '../auth';
 import {supabase} from '../supabase';
 import {uploadImage} from '../uploads';
 import {formatMobile,isSouthAfricanMobile,mobileDigits} from '../mobile';
+import SignupAgreement from '../components/SignupAgreement';
 import LocationFields from '../components/LocationFields';
 import {formatGeneralLocation,splitGeneralLocation} from '../location';
 import {colors} from '../theme';
@@ -19,10 +20,12 @@ export default function CompleteProfile(){
   const [photo,setPhoto]=useState(null);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
+  const [agreed,setAgreed]=useState(false);
+  const needsAgreement=Boolean(!profile?.profile_completed && session?.user.app_metadata?.providers?.includes('google'));
   useEffect(()=>{if(profile){setName(profile.display_name||'');setMobile(formatMobile(profile.mobile||''));setLocation(splitGeneralLocation(profile))}},[profile]);
   async function pick(){const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:.8,base64:true});if(!result.canceled)setPhoto({...result.assets[0],mimeType:'image/jpeg'})}
   async function save(){
-    if(busy)return;
+    if(busy||(needsAgreement&&!agreed))return;
     if(!name.trim())return setMessage('Display name is required.');
     if(!isSouthAfricanMobile(mobile))return setMessage('Enter a valid South African mobile number, for example 082 123 4567.');
     if(!location.province.trim()||!location.city.trim()||!location.suburb.trim())return setMessage('Province, city or town, and suburb are required.');
@@ -60,7 +63,8 @@ export default function CompleteProfile(){
     <Field label="Display name" value={name} onChangeText={setName}/>
     <Field label="South African mobile number" value={mobile} onChangeText={value=>setMobile(formatMobile(value))} keyboardType="phone-pad" maxLength={12} placeholder="082 123 4567"/>
     <LocationFields value={location} onChange={setLocation}/>
+    {needsAgreement?<SignupAgreement {...{agreed,setAgreed,busy,setMessage}}/>:null}
     {message?<Text style={[s.body,{color:colors.error}]}>{message}</Text>:null}
-    <Button title={busy?'Saving…':'Save profile'} disabled={busy} onPress={save}/>
+    <Button title={busy?'Saving…':'Save profile'} disabled={busy||(needsAgreement&&!agreed)} onPress={save}/>
   </Screen>;
 }

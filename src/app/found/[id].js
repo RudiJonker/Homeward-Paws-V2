@@ -27,7 +27,7 @@ export default function FoundReport(){
       await loadFoundReports();
     }catch(error){setMessage(error.message)}finally{setBusy(false)}
   }
-  return <Screen title="Found pet" lead={`Public report · ${report.id}`} onRefresh={loadFoundReports}>
+  return <Screen title="Found pet" showBanner lead={`Public report · ${report.id}`} onRefresh={loadFoundReports}>
     <Image source={report.photo} style={s.photo}/>
     <Status value={report.status}/>
     <Text style={s.muted}>Posted by {report.ownerName}</Text>

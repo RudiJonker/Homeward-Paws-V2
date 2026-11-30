@@ -7,7 +7,7 @@ import {useStore} from '../../store';
 export default function Following(){
   const {alerts,following,toggleFollow}=useStore();
   const items=alerts.filter(alert=>following.includes(alert.id));
-  return <Screen title="Following" lead="Missing and resolved alerts you want to keep close.">
+  return <Screen title="Following" showBanner lead="Missing and resolved alerts you want to keep close.">
     {items.length?items.map(alert=>{
       const displayAlert=alert.status==='reunited'?{...alert,status:'safe'}:alert;
       return <React.Fragment key={alert.id}>

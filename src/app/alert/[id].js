@@ -18,7 +18,7 @@ export default function PublicAlert(){
     if(!session){await setPendingAction({route:`/alert/${alert.id}`,action:'follow'});router.push('/login');return}
     await toggleFollow(alert.id);
   }
-  return <Screen title={title} lead={`Public alert · ${alert.id}`}>
+  return <Screen title={title} showBanner lead={`Public alert · ${alert.id}`}>
     <Image source={alert.photo} style={s.photo}/>
     <Status value={alert.status}/>
     <Text style={s.muted}>Posted by {alert.ownerName}</Text>

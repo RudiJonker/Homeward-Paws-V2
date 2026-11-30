@@ -19,7 +19,9 @@
       "package": "com.rudij.homewardpawsv2",
       "googleServicesFile": "./google-services.json",
       "permissions": [
-        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
@@ -43,7 +45,15 @@
           "locationWhenInUsePermission": "Allow Homeward Paws to detect your general province, city and suburb. Exact coordinates are not saved."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-web-browser",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3936062091516634~2456778847",
+          "delayAppMeasurementInit": true
+        }
+      ]
     ],
     "extra": {
       "router": {

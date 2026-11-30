@@ -17,7 +17,7 @@ export default function SightedReport(){
     try{await requestSightedContact(report.id);Alert.alert('Request sent','The reporter can now review your request. Your number remains private unless they accept and start the WhatsApp conversation.')}
     catch(error){setMessage(error.message)}finally{setBusy(false)}
   }
-  return <Screen title="Pet sighting" lead={`Public report · ${report.id}`}>
+  return <Screen title="Pet sighting" showBanner lead={`Public report · ${report.id}`}>
     <Image source={report.photo} style={s.photo}/><Status value={report.status}/><Text style={s.muted}>Posted by {report.ownerName}</Text>
     <Card><Text style={s.h2}>{report.type}</Text><Text style={s.body}>{report.description}</Text></Card>
     <Card><Text style={s.h2}>Sighted near</Text><Text style={s.body}>{report.area}</Text><Text style={s.body}>{report.sightedWhen}</Text>{report.extra?<Text style={s.body}>{report.extra}</Text>:null}</Card>

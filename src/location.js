@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { PermissionsAndroid, Platform } from 'react-native';
 
 export function splitGeneralLocation(profile){
   const safeProfile=profile||{};
@@ -15,8 +16,10 @@ export function formatGeneralLocation({province,city,suburb}){
 
 export async function detectGeneralLocation(){
   if(!await Location.hasServicesEnabledAsync())throw new Error('Turn on device location services, or enter your location manually.');
-  const permission=await Location.requestForegroundPermissionsAsync();
-  if(permission.status!=='granted')throw new Error('Location permission was not granted. You can enter the fields manually.');
+  const granted = Platform.OS === 'android'
+    ? await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION) === PermissionsAndroid.RESULTS.GRANTED
+    : (await Location.requestForegroundPermissionsAsync()).granted;
+  if(!granted)throw new Error('Location permission was not granted. You can enter the fields manually.');
   const position=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});
   const [address]=await Location.reverseGeocodeAsync({latitude:position.coords.latitude,longitude:position.coords.longitude});
   if(!address)throw new Error('We could not identify a general location. Please enter it manually.');
