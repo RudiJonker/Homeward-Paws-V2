@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {Alert,Modal,Pressable,ScrollView,Share,StyleSheet,Text,View} from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {nativeApplicationVersion} from 'expo-application';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import {router} from 'expo-router';
 import {useStore} from '../store';
@@ -16,6 +18,7 @@ const appDownloadUrl='https://www.digitack.co.za/paws/beta.html';
 function MenuItem({icon,label,onPress,danger,disabled,badge=0}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({pressed})=>[local.menuItem,pressed&&{opacity:.65},disabled&&{opacity:.45}]}><MaterialCommunityIcons name={icon} size={23} color={danger?colors.error:colors.primary}/><Text style={[local.body,{flex:1,color:danger?colors.error:colors.text}]}>{label}</Text>{badge?<View style={local.badge}><Text style={local.badgeText}>{badge>99?'99+':badge}</Text></View>:null}<MaterialCommunityIcons name="chevron-right" size={23} color={colors.muted}/></Pressable>}
 
 export default function AppMenu(){
+  const appVersion=nativeApplicationVersion??Constants.expoConfig?.version;
   const {session,signOut}=useAuth();
   const {pendingContactCount}=useStore();
   const [menuOpen,setMenuOpen]=useState(false),[deleting,setDeleting]=useState(false);
@@ -87,6 +90,13 @@ export default function AppMenu(){
           </>:<>
             <MenuItem icon="login" label="Log in" onPress={()=>go('/login')}/>
             <MenuItem icon="account-plus-outline" label="Create account" onPress={()=>go('/signup')}/>
+          </>}
+          {appVersion&&<>
+            <View style={local.divider}/>
+            <View style={local.menuItem}>
+              <MaterialCommunityIcons name="information-outline" size={23} color={colors.primary}/>
+              <Text style={[local.body,{color:colors.text}]}>App version {appVersion}</Text>
+            </View>
           </>}
         </ScrollView>
       </Pressable></Pressable>

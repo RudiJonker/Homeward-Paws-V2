@@ -12,15 +12,60 @@
           "package_name": "com.rudij.homewardpawsv2"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "303494927525-itdmpve70pmerhn30bm7kj5r4tmmlpfh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA0qDA7RQFXN0Hz6BRCUR3Mc9w-pN0U-xM"
+        },
+        {
+          "current_key": "AIzaSyDpDPrXbunhoIvv1SEh6EGt44hFAT4RnRo"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "303494927525-itdmpve70pmerhn30bm7kj5r4tmmlpfh.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:303494927525:android:dfe6ac992aa3ff5200294c",
+        "android_client_info": {
+          "package_name": "za.org.homewardpaws.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "303494927525-itdmpve70pmerhn30bm7kj5r4tmmlpfh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0qDA7RQFXN0Hz6BRCUR3Mc9w-pN0U-xM"
+        },
+        {
+          "current_key": "AIzaSyDpDPrXbunhoIvv1SEh6EGt44hFAT4RnRo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "303494927525-itdmpve70pmerhn30bm7kj5r4tmmlpfh.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

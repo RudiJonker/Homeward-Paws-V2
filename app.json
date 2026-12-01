@@ -3,7 +3,7 @@
     "name": "Homeward Paws",
     "slug": "homeward-paws-v2",
     "scheme": "homewardpaws",
-    "version": "1.0.0",
+    "version": "0.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon-monochrome.png"
       },
-      "package": "com.rudij.homewardpawsv2",
+      "package": "za.org.homewardpaws.app",
+      "versionCode": 2,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION"
@@ -52,6 +53,14 @@
         {
           "androidAppId": "ca-app-pub-3936062091516634~2456778847",
           "delayAppMeasurementInit": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# Room instantiates WorkManager's generated database by reflection.\n-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }"
+          }
         }
       ]
     ],
