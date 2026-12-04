@@ -3,9 +3,10 @@ import {router,useLocalSearchParams} from 'expo-router';
 import {Screen,Card,Button,Status,styles as s} from '../../ui';
 import {useAuth} from '../../auth';
 import {useStore} from '../../store';
+import {RemoveReportButton} from '../../components/RemoveReportButton';
 
 export default function ManageFound(){
-  const {id}=useLocalSearchParams(),{session}=useAuth(),{foundReports,endFoundReport}=useStore();
+  const {id,fromMyReports}=useLocalSearchParams(),{session}=useAuth(),{foundReports,endFoundReport}=useStore();
   const report=foundReports.find(item=>item.id===id&&item.ownerId===session?.user.id);
   if(!report)return <Screen title="Report unavailable" lead="This Found report is unavailable or does not belong to your account."/>;
   const pending=report.contacts.filter(item=>item.contact_status==='pending').length;
@@ -31,5 +32,6 @@ export default function ManageFound(){
       <Text style={s.body}>This report appears in Browse → Reunited for 60 days after confirmation.</Text>
       {report.reunionStory?<Text style={s.body}>{report.reunionStory}</Text>:null}
     </Card>:<Card><Text style={s.body}>This report is closed and no longer appears in public Browse results.</Text></Card>}
+    {fromMyReports==='1'&&['closed','reunited'].includes(report.status)?<RemoveReportButton kind="found" reportId={report.databaseId}/>:null}
   </Screen>;
 }
