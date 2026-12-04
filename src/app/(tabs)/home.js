@@ -1,30 +1,50 @@
-import {Image,Text} from 'react-native';
+import {Image, StyleSheet, View} from 'react-native';
 import {router} from 'expo-router';
-import {Screen,Card,Button,AlertCard,styles as s} from '../../ui';
+import {Screen, Card, Button} from '../../ui';
 import {useStore} from '../../store';
-import {useAuth} from '../../auth';
 
-export default function Home(){
-  const {alerts,pendingContactCount,refreshReports}=useStore();
-  const {session}=useAuth();
-  const activeAlerts=session?alerts.filter(alert=>alert.ownerId===session.user.id&&alert.status==='missing'):[];
-  return <Screen title="Bring them home" lead="Quick help when a pet goes missing." onRefresh={refreshReports}>
-    <Image source={require('../../../assets/logo-horizontal.png')} style={{width:220,height:82,resizeMode:'contain',alignSelf:'center'}}/>
-    <Card>
-      <Button title="Report my pet missing" icon="alert-circle" onPress={()=>router.push('/report-missing')}/>
-      <Button title="Browse missing pets" icon="magnify" kind="secondary" onPress={()=>router.push('/browse')}/>
-    </Card>
-    {pendingContactCount?<Card><Text style={s.h2}>Contact requests waiting: {pendingContactCount}</Text><Text style={s.body}>Someone is waiting for you to review a private contact request about one of your reports.</Text><Button title="Review contact requests" icon="message-alert" onPress={()=>router.push('/my-reports')}/></Card>:null}
-    {activeAlerts.length>0&&<>
-      <Text style={s.h2}>{activeAlerts.length===1?'My active alert':'My active alerts'}</Text>
-      {activeAlerts.map(alert=><AlertCard
-        key={alert.id}
-        alert={alert}
-        compact
-        responseCount={alert.sightings.length}
-        noticeCount={alert.sightings.filter(item=>item.contactStatus==='pending').length}
-        onPress={()=>router.push(`/manage/${alert.id}`)}
-      />)}
-    </>}
-  </Screen>;
+export default function Home() {
+  const {pendingContactCount, refreshReports} = useStore();
+
+  return (
+    <Screen
+      title="Homeward Paws"
+      titleContent={<Image source={require('../../../assets/logo-horizontal.png')} style={styles.logo} resizeMode="contain" accessible accessibilityLabel="Homeward Paws" />}
+      contentStyle={styles.content}
+      onRefresh={refreshReports}
+    >
+      <View style={styles.main}>
+        <View style={styles.hero}>
+          <Image
+            source={require('../../../assets/lets-bring-them-home-card.png')}
+            style={styles.heroImage}
+            resizeMode="contain"
+            accessible
+            accessibilityLabel="Let's bring them home"
+          />
+        </View>
+        <Card>
+          <Button title="Report my pet missing" icon="alert-circle" onPress={() => router.push('/report-missing')} />
+          <Button title="Browse missing pets" icon="magnify" kind="secondary" onPress={() => router.push('/browse')} />
+          <Button title="Emergency Rescue" icon="alarm-light-outline" kind="danger" onPress={() => router.push('/emergency-rescue')} />
+        </Card>
+        {pendingContactCount > 0 && (
+          <Button
+            title={`Review contact requests (${pendingContactCount})`}
+            icon="message-alert"
+            kind="secondary"
+            onPress={() => router.push('/my-reports')}
+          />
+        )}
+      </View>
+    </Screen>
+  );
 }
+
+const styles = StyleSheet.create({
+  content: {flexGrow: 1, paddingBottom: 20, gap: 12},
+  logo: {width: 168, maxWidth: '100%', height: 48, flexShrink: 1},
+  main: {flexGrow: 1, gap: 12},
+  hero: {flexGrow: 1, minHeight: 88},
+  heroImage: {position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'},
+});

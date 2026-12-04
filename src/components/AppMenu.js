@@ -80,6 +80,7 @@ export default function AppMenu(){
           </>}
           <MenuItem icon="handshake-outline" label="Our Sponsors" onPress={()=>go('/sponsors')}/>
           <MenuItem icon="shield-outline" label="Privacy" onPress={openPrivacy}/>
+          <MenuItem icon="help-circle-outline" label="Help" onPress={()=>go('/help')}/>
           {showAdPrivacyChoices?<MenuItem icon="shield-check-outline" label="Ad privacy choices" onPress={openAdPrivacy}/>:null}
           <MenuItem icon="share-variant-outline" label="Share App" onPress={shareApp}/>
           {session?<>

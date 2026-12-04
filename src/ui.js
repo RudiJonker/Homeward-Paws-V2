@@ -11,7 +11,7 @@ import {colors,radius,spacing} from './theme';
 
 const navItems=[['home','home','Home'],['browse','magnify','Browse'],['report','paw','Report'],['following','heart-outline','Following'],['profile','account','Profile']];
 function DetailTabs(){const insets=useSafeAreaInsets(),{pendingContactCount}=useStore();return <View style={[s.detailTabs,{paddingBottom:Math.max(insets.bottom,8)}]}>{navItems.map(([route,icon,label])=><Pressable key={route} style={s.detailTab} onPress={()=>router.replace(`/${route}`)}><View><MaterialCommunityIcons name={icon} size={route==='report'?28:24} color={colors.muted}/>{route==='profile'&&pendingContactCount?<View style={s.navBadge}><Text style={s.navBadgeText}>{pendingContactCount>99?'99+':pendingContactCount}</Text></View>:null}</View><Text style={s.detailTabText}>{label}</Text></Pressable>)}</View>}
-export function Screen({children,title,lead,onRefresh,showBanner=false}){
+export function Screen({children,title,lead,onRefresh,showBanner=false,titleContent,contentStyle}){
   const segments=useSegments(),{session,profile}=useAuth(),inTabs=segments[0]==='(tabs)',isRequiredProfile=segments[0]==='complete-profile'&&!profile?.profile_completed,showTabs=!inTabs&&!!session&&!isRequiredProfile;
   const [keyboardVisible,setKeyboardVisible]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
@@ -31,7 +31,7 @@ export function Screen({children,title,lead,onRefresh,showBanner=false}){
   },[]);
   const bottomPadding=keyboardVisible?(showTabs?180:140):(showTabs?96:48);
   const heading=inTabs?<View style={s.tabTitleRow}>
-    <Text style={[s.h1,s.tabTitle]}>{title}</Text>
+    {titleContent?<View style={s.tabTitle}>{titleContent}</View>:<Text style={[s.h1,s.tabTitle]}>{title}</Text>}
     <AppMenu/>
   </View>:title&&<Text style={s.h1}>{title}</Text>;
   const bannerPlaceholder=<View style={s.bannerPlaceholder}>
@@ -42,7 +42,7 @@ export function Screen({children,title,lead,onRefresh,showBanner=false}){
       {inTabs?heading:null}
       <TestBanner fallback={bannerPlaceholder}/>
     </View>:null}
-    <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding}]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary}/>:undefined}>
+    <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding},contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary}/>:undefined}>
       {showBanner&&inTabs?null:heading}{lead&&<Text style={s.lead}>{lead}</Text>}{children}
     </ScrollView>
     {showTabs?<DetailTabs/>:null}
