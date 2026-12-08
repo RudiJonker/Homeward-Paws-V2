@@ -37,7 +37,7 @@ export default function AppMenu(){
   }
   async function shareApp(){
     try{
-      await Share.share({message:`Join the Homeward Paws Android beta: ${appDownloadUrl}`});
+      await Share.share({message:`Help bring missing pets home! Download Homeward Paws on Google Play:\n${appDownloadUrl}`});
       setMenuOpen(false);
     }catch{
       Alert.alert('Could not share Homeward Paws','Please try again.');
