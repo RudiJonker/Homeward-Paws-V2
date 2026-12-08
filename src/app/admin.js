@@ -7,6 +7,7 @@ import {supabase} from '../supabase';
 import {spacing} from '../theme';
 import {useAdminAccess} from '../use-admin-access';
 import CreateSponsorForm from '../components/CreateSponsorForm';
+import ModerationQueue from '../components/ModerationQueue';
 
 const statistics=[
   ['signed_up','Signed-up users'],
@@ -49,6 +50,7 @@ export default function Admin(){
     {access==='loading'?<ActivityIndicator accessibilityLabel="Checking admin access"/>:null}
     {access==='allowed'?<View key={session.user.id} style={local.adminContent}>
       <AdminStatistics/>
+      <ModerationQueue/>
       <CreateSponsorForm/>
     </View>:null}
     {access==='denied'?<Text style={s.body}>Admin access is required.</Text>:null}

@@ -13,7 +13,7 @@ import {supabase} from '../supabase';
 import {colors,radius,spacing} from '../theme';
 
 const privacyUrl='https://homewardpaws.org.za/privacy-policy.html';
-const appDownloadUrl='https://www.digitack.co.za/paws/beta.html';
+const appDownloadUrl='https://play.google.com/store/apps/details?id=za.org.homewardpaws.app';
 
 function MenuItem({icon,label,onPress,danger,disabled,badge=0}){return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({pressed})=>[local.menuItem,pressed&&{opacity:.65},disabled&&{opacity:.45}]}><MaterialCommunityIcons name={icon} size={23} color={danger?colors.error:colors.primary}/><Text style={[local.body,{flex:1,color:danger?colors.error:colors.text}]}>{label}</Text>{badge?<View style={local.badge}><Text style={local.badgeText}>{badge>99?'99+':badge}</Text></View>:null}<MaterialCommunityIcons name="chevron-right" size={23} color={colors.muted}/></Pressable>}
 

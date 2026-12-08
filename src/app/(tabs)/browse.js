@@ -82,7 +82,7 @@ export default function Browse(){
     if(a.status==='found'&&b.status!=='found')return -1;if(a.status!=='found'&&b.status==='found')return 1;
     return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
   });
-  return <Screen title="Browse" showBanner lead="Browse pet reports in your community." onRefresh={refreshReports}>
+  return <Screen title="Browse" bannerPlacement="browse" lead="Browse pet reports in your community." onRefresh={refreshReports}>
     <View accessibilityRole="tablist" style={local.browseTabs}>{BROWSE_TABS.map(([value,label])=><BrowseTab key={value} label={label} selected={view===value} onPress={()=>setView(value)}/>)}</View>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:searchOpen}} onPress={toggleSearch} style={local.searchToggle}><Text style={[s.body,{color:colors.primary,fontFamily:'Nunito_700Bold'}]}>{searchOpen?'Hide search criteria':'Show search criteria'}</Text><MaterialCommunityIcons name={searchOpen?'chevron-up':'chevron-down'} size={25} color={colors.primary}/></Pressable>
     {searchOpen?<>

@@ -31,6 +31,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 144,
+          "resizeMode": "contain",
+          "backgroundColor": "#FBF7F2"
+        }
+      ],
       "expo-font",
       "expo-notifications",
       [

@@ -11,7 +11,7 @@ import {colors,radius,spacing} from './theme';
 
 const navItems=[['home','home','Home'],['browse','magnify','Browse'],['report','paw','Report'],['following','heart-outline','Following'],['profile','account','Profile']];
 function DetailTabs(){const insets=useSafeAreaInsets(),{pendingContactCount}=useStore();return <View style={[s.detailTabs,{paddingBottom:Math.max(insets.bottom,8)}]}>{navItems.map(([route,icon,label])=><Pressable key={route} style={s.detailTab} onPress={()=>router.replace(`/${route}`)}><View><MaterialCommunityIcons name={icon} size={route==='report'?28:24} color={colors.muted}/>{route==='profile'&&pendingContactCount?<View style={s.navBadge}><Text style={s.navBadgeText}>{pendingContactCount>99?'99+':pendingContactCount}</Text></View>:null}</View><Text style={s.detailTabText}>{label}</Text></Pressable>)}</View>}
-export function Screen({children,title,lead,onRefresh,showBanner=false,titleContent,contentStyle}){
+export function Screen({children,title,lead,onRefresh,bannerPlacement,titleContent,contentStyle}){
   const segments=useSegments(),{session,profile}=useAuth(),inTabs=segments[0]==='(tabs)',isRequiredProfile=segments[0]==='complete-profile'&&!profile?.profile_completed,showTabs=!inTabs&&!!session&&!isRequiredProfile;
   const [keyboardVisible,setKeyboardVisible]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
@@ -38,12 +38,12 @@ export function Screen({children,title,lead,onRefresh,showBanner=false,titleCont
     <Text style={s.muted}>Ad space</Text>
   </View>;
   return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?88:0}>
-    {showBanner?<View style={[s.bannerHeader,inTabs&&s.tabBannerHeader]}>
+    {bannerPlacement?<View style={[s.bannerHeader,inTabs&&s.tabBannerHeader]}>
       {inTabs?heading:null}
-      <TestBanner fallback={bannerPlaceholder}/>
+      <TestBanner placement={bannerPlacement} fallback={bannerPlaceholder}/>
     </View>:null}
     <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding},contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary}/>:undefined}>
-      {showBanner&&inTabs?null:heading}{lead&&<Text style={s.lead}>{lead}</Text>}{children}
+    {bannerPlacement&&inTabs?null:heading}{lead&&<Text style={s.lead}>{lead}</Text>}{children}
     </ScrollView>
     {showTabs?<DetailTabs/>:null}
   </KeyboardAvoidingView>;

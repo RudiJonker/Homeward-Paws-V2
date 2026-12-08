@@ -6,6 +6,11 @@ import {supabase} from './supabase';
 const dog=require('../assets/animal-dog.png'),cat=require('../assets/animal-cat.png');
 const C=createContext();
 
+function moderationWriteError(error, action){
+  if(error.code !== '42501')return error;
+  return new Error(`${action} isn’t available right now. If you need help, contact Homeward Paws support.`);
+}
+
 function fallbackPhoto(type){return type?.toLowerCase()==='cat'?cat:dog}
 async function signedAnimalPhoto(path,type){
   if(!path)return fallbackPhoto(type);
@@ -144,24 +149,24 @@ export function StoreProvider({children}){
       if(!userId)throw new Error('Sign in to publish.');
       const animal=animals.find(item=>item.id===report.animalId);if(!animal)throw new Error('Choose a pet before publishing.');
       const row={owner_id:userId,animal_id:animal.id,animal_name:animal.name,animal_type:animal.type,description:animal.description,photo_path:animal.photoPath||null,last_seen_at:report.lastSeenAt,last_seen_unknown:!report.lastSeenAt,province:report.province,city:report.city,suburb:report.suburb,extra_details:report.extra||''};
-      const {data,error}=await supabase.from('missing_alerts').insert(row).select('reference').single();if(error)throw error;
+      const {data,error}=await supabase.from('missing_alerts').insert(row).select('reference').single();if(error)throw moderationWriteError(error, 'Publishing this post');
       await loadAlerts();return data.reference;
     },
     async publishFound(report){
       if(!userId)throw new Error('Sign in to publish.');
       const {data,error}=await supabase.from('found_reports').insert({reporter_id:userId,animal_type:report.type,description:report.description,photo_path:report.photoPath,found_at:report.foundAt,province:report.location.province.trim(),city:report.location.city.trim(),suburb:report.location.suburb.trim(),location_details:report.details}).select('reference').single();
-      if(error)throw error;await loadFoundReports();return data.reference;
+      if(error)throw moderationWriteError(error, 'Publishing this post');await loadFoundReports();return data.reference;
     },
     async publishSighted(report){
       if(!userId)throw new Error('Sign in to publish.');
       const {data,error}=await supabase.from('sighted_reports').insert({reporter_id:userId,animal_type:report.type,description:report.description,photo_path:report.photoPath,sighted_at:report.sightedAt,province:report.location.province.trim(),city:report.location.city.trim(),suburb:report.location.suburb.trim(),location_details:report.details}).select('reference').single();
-      if(error)throw error;await loadSightedReports();return data.reference;
+      if(error)throw moderationWriteError(error, 'Publishing this post');await loadSightedReports();return data.reference;
     },
     async requestSightedContact(reference){
       if(!userId)throw new Error('Sign in to request contact.');
       const {error}=await supabase.from('sighted_report_contacts').insert({report_reference:reference,requester_id:userId});
       if(error?.code==='23505')throw new Error('You have already asked the reporter to contact you.');
-      if(error)throw error;await loadSightedReports();
+      if(error)throw moderationWriteError(error, 'Sending this request');await loadSightedReports();
     },
     async endSightedReport(reference,status){
       if(!userId)throw new Error('Sign in to manage this report.');
@@ -173,7 +178,7 @@ export function StoreProvider({children}){
       if(!userId)throw new Error('Sign in to request contact.');
       const {error}=await supabase.from('found_report_contacts').insert({report_reference:reference,requester_id:userId});
       if(error?.code==='23505')throw new Error('You have already asked the finder to contact you.');
-      if(error)throw error;await loadFoundReports();
+      if(error)throw moderationWriteError(error, 'Sending this request');await loadFoundReports();
     },
     async endFoundReport(reference){
       if(!userId)throw new Error('Sign in to manage this report.');
@@ -188,7 +193,7 @@ export function StoreProvider({children}){
     },
     async addSighting(reference,sighting){
       if(!userId)throw new Error('Sign in to send a sighting.');
-      const {error}=await supabase.from('alert_sightings').insert({alert_reference:reference,author_id:userId,response_type:sighting.responseType==='found'?'found':'sighted',area:sighting.area.trim(),seen_when:sighting.when.trim(),province:sighting.location.province.trim(),city:sighting.location.city.trim(),suburb:sighting.location.suburb.trim(),location_details:sighting.details.trim(),seen_at:sighting.seenAt,note:'',whatsapp_requested:!!sighting.whatsappRequested,contact_status:sighting.whatsappRequested?'pending':'none'});if(error)throw error;
+      const {error}=await supabase.from('alert_sightings').insert({alert_reference:reference,author_id:userId,response_type:sighting.responseType==='found'?'found':'sighted',area:sighting.area.trim(),seen_when:sighting.when.trim(),province:sighting.location.province.trim(),city:sighting.location.city.trim(),suburb:sighting.location.suburb.trim(),location_details:sighting.details.trim(),seen_at:sighting.seenAt,note:'',whatsapp_requested:!!sighting.whatsappRequested,contact_status:sighting.whatsappRequested?'pending':'none'});if(error)throw moderationWriteError(error, 'Sending this update');
       await loadAlerts();
     },
     async endAlert(reference,status){

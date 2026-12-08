@@ -1,17 +1,18 @@
 import {useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,Alert,Text} from 'react-native';
 import * as Linking from 'expo-linking';
-import {router,useLocalSearchParams} from 'expo-router';
+import {router,Stack,useLocalSearchParams} from 'expo-router';
 import {Button,Card,Screen,styles as s} from '../../ui';
 import {useAuth} from '../../auth';
 import {useStore} from '../../store';
 import {supabase} from '../../supabase';
 import {whatsappNumber} from '../../mobile';
 import {colors} from '../../theme';
+import ModerationMenu from '../../components/ModerationMenu';
 
 export default function ContactSafety(){
   const params=useLocalSearchParams(),id=Array.isArray(params.id)?params.id[0]:params.id,contactKind=params.kind==='found'?'found':params.kind==='sighted'?'sighted':'missing';
-  const {profile}=useAuth(),{loadAlerts,loadFoundReports,loadSightedReports,foundReports}=useStore();
+  const {profile}=useAuth(),{alerts,loadAlerts,loadFoundReports,loadSightedReports,foundReports,sightedReports}=useStore();
   const [request,setRequest]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[understood,setUnderstood]=useState(false),[message,setMessage]=useState('');
 
   const load=useCallback(async()=>{
@@ -78,8 +79,15 @@ export default function ContactSafety(){
   if(!request)return <Screen title="Contact unavailable" lead="This private request is unavailable or does not belong to your report.">{message?<Text style={[s.body,{color:colors.error}]}>{message}</Text>:null}<Button title="Go back" onPress={()=>router.back()}/></Screen>;
 
   const foundReport=contactKind==='found'?foundReports.find(report=>report.id===request.report_reference):null;
+  const sightedReport=contactKind==='sighted'?sightedReports.find(report=>report.id===request.report_reference):null;
+  const missingAlert=contactKind==='missing'?alerts.find(alert=>alert.id===request.alert_reference):null;
+  const requesterId=missingAlert?.sightings.find(item=>item.id===id)?.authorId
+    || (foundReport||sightedReport)?.contacts.find(item=>item.id===id)?.requester_id;
+  const sourceType=contactKind==='missing'?'private_sighting':`${contactKind}_contact`;
   const invited=foundReport?.contacts.some(contact=>contact.id===id&&contact.reunion_invited);
   return <Screen title="Contact & safety" lead={`${request.animal_name} - ${request.alert_reference||request.report_reference}`}>
+    <Stack.Screen options={{headerRight: () => <ModerationMenu sourceType={sourceType}
+      sourceId={id} userId={requesterId} userName={request.requester_name}/>}}/>
     <Card><Text style={s.h2}>Contact request from {request.requester_name}</Text>{request.requester_area?<Text style={s.body}>{request.requester_area}</Text>:null}<Text style={s.body}>{contactKind==='found'?'This member thinks the found pet may belong to them and asked you to contact them on WhatsApp.':contactKind==='sighted'?'This member thinks the sighted pet may belong to them and asked you to contact them on WhatsApp.':`This member sent you a private ${request.response_type==='found'?'found update':'sighting'} and asked you to continue the conversation on WhatsApp.`}</Text></Card>
     <Card><Text style={s.h2}>Before continuing</Text><Text style={s.body}>A found or sighted report does not prove that this is the same pet. Both parties should confirm identity using photos, a microchip or a distinctive marking that was not shared publicly.</Text><Text style={s.body}>Be cautious of anyone demanding money or pressuring you to pay a reward. Do not send money before the pet and the other party have been properly verified.</Text><Text style={s.body}>WhatsApp will show your phone number to the other person once you send the message. Avoid sharing sensitive information, meet in a public place where possible, and let someone you trust know where you are going.</Text><Text style={s.body}>Share an exact location only when you feel it is safe to do so.</Text></Card>
     {request.contact_status==='pending'?<><Button title={busy?'Accepting...':'Accept contact request'} icon="check" disabled={busy} onPress={()=>respond('accepted')}/><Button title="Decline request" kind="danger" disabled={busy} onPress={decline}/></>:null}

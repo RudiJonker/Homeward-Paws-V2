@@ -5,6 +5,7 @@ import {Screen,Button,Status,styles as s} from '../../ui';
 import {useStore} from '../../store';
 import {useAuth} from '../../auth';
 import {colors} from '../../theme';
+import BlockedMembers from '../../components/BlockedMembers';
 
 export default function Profile(){
   const {animals,alerts}=useStore();
@@ -14,5 +15,7 @@ export default function Profile(){
       <Text style={s.h2}>My Pets</Text>
       {animals.map(animal=>{const status=alerts.some(item=>item.animalId===animal.id&&item.ownerId===session.user.id&&item.status==='missing')?'missing':'safe';return <Pressable key={animal.id} style={[s.card,s.listCard]} onPress={()=>router.push(`/animal/${animal.id}`)}><Image source={animal.photo} style={s.thumbnail}/><View style={s.listBody}><Text style={s.h2}>{animal.name}</Text><Text style={s.body} numberOfLines={2}>{animal.type} · {animal.area}</Text><Status value={status}/></View><MaterialCommunityIcons name="chevron-right" size={28} color={colors.muted}/></Pressable>})}
       {!animals.length?<Text style={s.body}>No pets saved yet.</Text>:null}
+      <Text style={s.h2}>Settings</Text>
+      <BlockedMembers key={session.user.id}/>
   </Screen>;
 }

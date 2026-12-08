@@ -38,7 +38,7 @@ export default function Sponsors(){
     setAttempt(value=>value+1);
   }
 
-  return <Screen showBanner>
+  return <Screen bannerPlacement="sponsors">
     <Stack.Screen options={{title:'Our Sponsors'}}/>
     {failed?<>
       <Text style={s.body}>Could not load sponsors.</Text>

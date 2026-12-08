@@ -1,9 +1,10 @@
 import {useState} from 'react';
 import {Alert,Image,Text} from 'react-native';
-import {router,useLocalSearchParams} from 'expo-router';
+import {router,Stack,useLocalSearchParams} from 'expo-router';
 import {Screen,Card,Button,Field,Status,styles as s} from '../../ui';
 import {useStore} from '../../store';
 import {useAuth} from '../../auth';
+import ModerationMenu from '../../components/ModerationMenu';
 import {colors} from '../../theme';
 import {supabase} from '../../supabase';
 
@@ -27,10 +28,12 @@ export default function FoundReport(){
       await loadFoundReports();
     }catch(error){setMessage(error.message)}finally{setBusy(false)}
   }
-  return <Screen title="Found pet" showBanner lead={`Public report · ${report.id}`} onRefresh={loadFoundReports}>
+  return <Screen title="Found pet" bannerPlacement="reportDetails" lead={`Public report · ${report.id}`} onRefresh={loadFoundReports}>
     <Image source={report.photo} style={s.photo}/>
     <Status value={report.status}/>
     <Text style={s.muted}>Posted by {report.ownerName}</Text>
+    <Stack.Screen options={{headerRight: () => <ModerationMenu sourceType="found"
+      sourceId={report.databaseId} userId={report.ownerId} userName={report.ownerName}/>}}/>
     <Card><Text style={s.h2}>{report.type}</Text><Text style={s.body}>{report.description}</Text></Card>
     <Card><Text style={s.h2}>Found near</Text><Text style={s.body}>{report.area}</Text><Text style={s.body}>{report.foundWhen}</Text>{report.extra?<Text style={s.body}>{report.extra}</Text>:null}</Card>
     {report.status==='reunited'?<Card><Text style={s.h2}>Reunited</Text><Text style={s.body}>Reunited on {new Date(report.reunitedAt).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'})}. This report appears in Browse → Reunited for 60 days after confirmation.</Text>{report.reunionStory?<Text style={s.body}>{report.reunionStory}</Text>:null}{owns?<Button title="Manage this Found report" onPress={()=>router.push(`/manage-found/${report.id}`)}/>:null}</Card>:report.status==='closed'?<Card><Text style={s.h2}>Report closed</Text><Text style={s.body}>The reporter closed this case without confirming a reunion.</Text>{owns?<Button title="Manage this Found report" onPress={()=>router.push(`/manage-found/${report.id}`)}/>:null}</Card>:<Card><Text style={s.h2}>Contact & safety</Text><Text style={s.body}>Think this may be your pet? Ask the finder to contact you. Your mobile number remains private unless the finder accepts and starts the WhatsApp conversation.</Text><Text style={s.muted}>A similar appearance does not prove ownership. Both parties should verify distinctive markings, photos or a microchip. Never send money or pay a claimed reward before independently confirming the pet and the other person.</Text>{owns?<Button title="Manage this Found report" onPress={()=>router.push(`/manage-found/${report.id}`)}/>:existing?<Text style={s.body}>Contact request: {existing.contact_status.toUpperCase()}</Text>:<Button title={busy?'Sending request...':'Ask the finder to contact me'} icon="whatsapp" disabled={busy} onPress={requestContact}/>}</Card>}
