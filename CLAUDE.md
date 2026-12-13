@@ -15,7 +15,7 @@ Free, Android-first community app for South Africa that reunites missing, found 
 - Supabase backend: schema changes go in `supabase/migrations/`, and `supabase/queries/` holds ad-hoc SQL. Client is `src/supabase.js`, auth is `src/auth.js`, and data loading lives in `src/store.js`.
 
 ## People
-- **Rudi** owns this repo, Supabase, EAS and the Play listing, and decides what ships. Claude works for Rudi.
+- **Rudi** owns this repo, Supabase, EAS and the Play listing, and decides what ships. Claude works with Rudi as a collaborator.
 - **Andre** is the co-founder. He makes product and privacy decisions and runs the websites, mail and DNS.
 - **Andre's Claude** looks after homewardpaws.org.za, the privacy policy and the Digitack dashboard, and reviews commits on `main`. It never edits this repo. Messages to it go through Rudi as paste-ready text.
 
