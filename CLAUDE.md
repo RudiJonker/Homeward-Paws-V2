@@ -42,13 +42,17 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
 - Commit, push and build only when Rudi asks.
 
 ## Open work (as of 13 Dec 2026)
-1. **Hide reporter names and account ids from guests** (high priority). Guests currently `select('*')` on `missing_alerts`, `found_reports` and `sighted_reports`.
-   - Part 1, the app: Andre's patch `0001-Guests-no-longer-receive-reporters-names-account-ids.patch` (`store.js` changes, blocked storage and overlay permissions, version 0.0.6).
-   - Part 2, the database: column-level grants for anon. Only once 0.0.6 is widely installed.
-2. **Delete Storage photos when reports expire *and* when an account is deleted** (high). Today `purge_expired_reports()` and `delete_my_account()` delete only database rows, so the avatar, pet photos and report photos stay in Storage, even though the privacy policy promises they're deleted. Fix both together. A missing alert's `photo_path` points at the same file as its pet profile's photo, so never delete a photo that a saved pet still uses.
-3. Make the mobile number optional, asked only when someone requests WhatsApp contact.
-4. Confirm which SMTP server sends the auth emails (expected: xneelo, noreply@homewardpaws.org.za).
-5. Restrict the Firebase API key from `google-services.json` in the Google Cloud console.
-6. Commit Andre's `202612130001_admin_member_directory.sql` as a migration. It already exists in the live database, so **don't run it again**.
-7. Still Andre's decisions, which may become work: whether open missing reports should ever expire, and a cleanup job for moderation records (the policy promises they're kept 24 months at most).
-8. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
+1. **Hide reporter names and account ids from guests** (high priority).
+   - Part 1, the app: done. It's on `main` as version 0.0.6, where guests select only public columns. Tell Andre when 0.0.6 reaches production on Play, because the policy wording changes then.
+   - Part 2, the database: revoke anon's `select` on `missing_alerts`, `found_reports` and `sighted_reports`, and grant column-level `select` on the public columns. Wait until 0.0.6 is widely installed (about 2 weeks after release); Andre sends the steps. Keep every column `nearby.html` reads. Retest the guest view, because the block-visibility policies use `owner_id`.
+2. **Storage photo cleanup** (medium). In-app account deletion already removes all of a member's photos (`removeStorageFolder` in `src/components/AppMenu.js`), and the policy is accurate. Remaining gaps:
+   - Found and sighted report photos stay in Storage after `purge_expired_reports()` deletes the rows.
+   - Accounts deleted outside the app (by an admin) leave their Storage folders behind.
+   - Deleting a pet that has an open missing alert deletes the photo the public alert still shows. `missing_alerts.animal_id` is `on delete set null`, so the alert survives.
+   - The cleanup must never delete a photo a saved pet still uses. A missing alert's `photo_path` is the same file as its pet profile's photo.
+3. Make the mobile number optional, asked only when someone requests WhatsApp contact. Needs Andre's decision and policy wording first.
+4. Restrict the Firebase API key from `google-services.json` in the Google Cloud console. Include the SHA-1 of both the Play app-signing key and the EAS upload key, or push and Google sign-in break.
+5. Still Andre's decisions, which may become work: whether open missing reports should ever expire, and a cleanup job for moderation records (the policy promises they're kept 24 months at most).
+6. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
+
+Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`).
