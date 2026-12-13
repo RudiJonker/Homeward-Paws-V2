@@ -3,7 +3,7 @@
     "name": "Homeward Paws",
     "slug": "homeward-paws-v2",
     "scheme": "homewardpaws",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -23,7 +23,10 @@
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
       "blockedPermissions": [
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {

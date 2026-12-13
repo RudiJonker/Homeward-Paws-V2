@@ -11,6 +11,14 @@ function moderationWriteError(error, action){
   return new Error(`${action} isn’t available right now. If you need help, contact Homeward Paws support.`);
 }
 
+// Guests (not signed in) read only the public columns: never the poster's display name,
+// account id or WhatsApp setting. These lists must match the anonymous column grants in
+// the database, and they include everything the website (homewardpaws.org.za/nearby.html) reads.
+const PUBLIC_ALERT_COLUMNS='id,reference,animal_name,animal_type,description,photo_path,status,last_seen_at,last_seen_unknown,province,city,suburb,extra_details,reunion_confirmed_at,created_at,updated_at';
+const PUBLIC_FOUND_COLUMNS='id,reference,animal_type,description,photo_path,status,found_at,province,city,suburb,location_details,reunited_at,reunion_story,created_at,updated_at';
+const PUBLIC_SIGHTED_COLUMNS='id,reference,animal_type,description,photo_path,status,sighted_at,province,city,suburb,location_details,created_at,updated_at';
+const GUEST_OWNER_NAME='Animal owner',GUEST_REPORTER_NAME='Homeward Paws member';
+
 function fallbackPhoto(type){return type?.toLowerCase()==='cat'?cat:dog}
 async function signedAnimalPhoto(path,type){
   if(!path)return fallbackPhoto(type);
@@ -44,7 +52,7 @@ export function StoreProvider({children}){
 
   const loadAlerts=useCallback(async()=>{
     const requestedUserId=userId;
-    const {data,error}=await supabase.from('missing_alerts').select('*').order('created_at',{ascending:false});
+    const {data,error}=await supabase.from('missing_alerts').select(requestedUserId?'*':PUBLIC_ALERT_COLUMNS).order('created_at',{ascending:false});
     if(error)throw error;
     let followRows=[],sightingRows=[];
     if(requestedUserId){
@@ -56,11 +64,11 @@ export function StoreProvider({children}){
       followRows=follows||[];sightingRows=sightings||[];
     }
     const rows=await Promise.all((data||[]).map(async alert=>({
-      databaseId:alert.id,id:alert.reference,ownerId:alert.owner_id,ownerName:alert.owner_display_name||'Homeward Paws member',animalId:alert.animal_id,
+      databaseId:alert.id,id:alert.reference,ownerId:alert.owner_id??null,ownerName:requestedUserId?alert.owner_display_name||'Homeward Paws member':GUEST_OWNER_NAME,animalId:alert.animal_id??null,
       name:alert.animal_name,type:alert.animal_type,description:alert.description,
       area:[alert.suburb,alert.city,alert.province].filter(Boolean).join(', '),province:alert.province,city:alert.city,suburb:alert.suburb,
       lastSeen:alert.last_seen_unknown?'Not sure':new Date(alert.last_seen_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),
-      lastSeenAt:alert.last_seen_at,createdAt:alert.created_at,updatedAt:alert.updated_at,reunitedAt:alert.reunion_confirmed_at,extra:alert.extra_details,whatsapp:alert.whatsapp_enabled,status:alert.status,
+      lastSeenAt:alert.last_seen_at,createdAt:alert.created_at,updatedAt:alert.updated_at,reunitedAt:alert.reunion_confirmed_at,extra:alert.extra_details,whatsapp:alert.whatsapp_enabled??false,status:alert.status,
       photo:await signedAnimalPhoto(alert.photo_path,alert.animal_type),photoPath:alert.photo_path,
       sightings:sightingRows.filter(item=>item.alert_reference===alert.reference).map(item=>({
         id:item.id,
@@ -80,10 +88,10 @@ export function StoreProvider({children}){
   const loadFoundReports=useCallback(async()=>{
     let contactRows=[];
     if(userId){const {data:contacts,error:contactError}=await supabase.from('found_report_contacts').select('*').order('created_at',{ascending:true});if(contactError)throw contactError;contactRows=contacts||[]}
-    const {data,error}=await supabase.from('found_reports').select('*').order('created_at',{ascending:false});
+    const {data,error}=await supabase.from('found_reports').select(userId?'*':PUBLIC_FOUND_COLUMNS).order('created_at',{ascending:false});
     if(error)throw error;
     const rows=await Promise.all((data||[]).map(async report=>({
-      databaseId:report.id,id:report.reference,ownerId:report.reporter_id,ownerName:report.reporter_display_name||'Homeward Paws member',
+      databaseId:report.id,id:report.reference,ownerId:report.reporter_id??null,ownerName:userId?report.reporter_display_name||'Homeward Paws member':GUEST_REPORTER_NAME,
       name:'Found pet',type:report.animal_type,description:report.description,
       area:[report.suburb,report.city,report.province].filter(Boolean).join(', '),province:report.province,city:report.city,suburb:report.suburb,
       foundAt:report.found_at,foundWhen:new Date(report.found_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),createdAt:report.created_at,reunitedAt:report.reunited_at,reunionStory:report.reunion_story||'',
@@ -96,9 +104,9 @@ export function StoreProvider({children}){
   const loadSightedReports=useCallback(async()=>{
     let contactRows=[];
     if(userId){const {data:contacts,error:contactError}=await supabase.from('sighted_report_contacts').select('*').order('created_at',{ascending:true});if(contactError)throw contactError;contactRows=contacts||[]}
-    const {data,error}=await supabase.from('sighted_reports').select('*').order('created_at',{ascending:false});if(error)throw error;
+    const {data,error}=await supabase.from('sighted_reports').select(userId?'*':PUBLIC_SIGHTED_COLUMNS).order('created_at',{ascending:false});if(error)throw error;
     const rows=await Promise.all((data||[]).map(async report=>({
-      databaseId:report.id,id:report.reference,ownerId:report.reporter_id,ownerName:report.reporter_display_name||'Homeward Paws member',name:'Sighted pet',type:report.animal_type,description:report.description,
+      databaseId:report.id,id:report.reference,ownerId:report.reporter_id??null,ownerName:userId?report.reporter_display_name||'Homeward Paws member':GUEST_REPORTER_NAME,name:'Sighted pet',type:report.animal_type,description:report.description,
       area:[report.suburb,report.city,report.province].filter(Boolean).join(', '),province:report.province,city:report.city,suburb:report.suburb,
       sightedAt:report.sighted_at,sightedWhen:new Date(report.sighted_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short'}),createdAt:report.created_at,
       extra:report.location_details,status:report.status,photoPath:report.photo_path,photo:await signedAnimalPhoto(report.photo_path,report.animal_type),contacts:contactRows.filter(item=>item.report_reference===report.reference),
