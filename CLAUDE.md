@@ -51,6 +51,9 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
    - The cleanup must never delete a photo a saved pet still uses. A missing alert's `photo_path` is the same file as its pet profile's photo.
 3. Restrict the Firebase API key from `google-services.json` in the Google Cloud console. Include the SHA-1 of both the Play app-signing key and the EAS upload key, or push and Google sign-in break.
 4. Still Andre's decisions, which may become work: whether open missing reports should ever expire, and a cleanup job for moderation records (the policy promises they're kept 24 months at most).
-5. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
+5. For 0.0.7:
+   - Remove the unused `android.versionCode` from app.json (EAS keeps the real build number remotely).
+   - Bring the 8 packages `npx expo-doctor` flags up to date with `npx expo install --check`, then retest on a device.
+6. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
 
 Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`). From 0.0.6, a pet with an open missing alert can't be deleted (checked in the UI and in `store.removeAnimal`), so the alert's shared photo is safe. Andre decided the mobile number stays required at sign-up (Dec 2026), so it's not an open item.
