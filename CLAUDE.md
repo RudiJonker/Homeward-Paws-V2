@@ -48,10 +48,9 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
 2. **Storage photo cleanup** (medium). In-app account deletion already removes all of a member's photos (`removeStorageFolder` in `src/components/AppMenu.js`), and the policy is accurate. Remaining gaps:
    - Found and sighted report photos stay in Storage after `purge_expired_reports()` deletes the rows.
    - Accounts deleted outside the app (by an admin) leave their Storage folders behind.
-   - Deleting a pet that has an open missing alert deletes the photo the public alert still shows. `missing_alerts.animal_id` is `on delete set null`, so the alert survives.
    - The cleanup must never delete a photo a saved pet still uses. A missing alert's `photo_path` is the same file as its pet profile's photo.
 3. Restrict the Firebase API key from `google-services.json` in the Google Cloud console. Include the SHA-1 of both the Play app-signing key and the EAS upload key, or push and Google sign-in break.
 4. Still Andre's decisions, which may become work: whether open missing reports should ever expire, and a cleanup job for moderation records (the policy promises they're kept 24 months at most).
 5. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
 
-Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`). Andre decided the mobile number stays required at sign-up (Dec 2026), so it's not an open item.
+Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`). From 0.0.6, a pet with an open missing alert can't be deleted (checked in the UI and in `store.removeAnimal`), so the alert's shared photo is safe. Andre decided the mobile number stays required at sign-up (Dec 2026), so it's not an open item.

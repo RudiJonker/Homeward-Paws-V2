@@ -18,6 +18,7 @@ const PUBLIC_ALERT_COLUMNS='id,reference,animal_name,animal_type,description,pho
 const PUBLIC_FOUND_COLUMNS='id,reference,animal_type,description,photo_path,status,found_at,province,city,suburb,location_details,reunited_at,reunion_story,created_at,updated_at';
 const PUBLIC_SIGHTED_COLUMNS='id,reference,animal_type,description,photo_path,status,sighted_at,province,city,suburb,location_details,created_at,updated_at';
 const GUEST_OWNER_NAME='Animal owner',GUEST_REPORTER_NAME='Homeward Paws member';
+export const OPEN_ALERT_REMOVE_MESSAGE='Close or mark this alert as reunited before deleting this pet.';
 
 function fallbackPhoto(type){return type?.toLowerCase()==='cat'?cat:dog}
 async function signedAnimalPhoto(path,type){
@@ -148,6 +149,10 @@ export function StoreProvider({children}){
     },
     async removeAnimal(animal){
       if(!userId)throw new Error('Sign in to remove a pet.');
+      // An open missing alert keeps showing this pet's photo, so the pet can't be removed until the alert ends.
+      const {count,error:alertError}=await supabase.from('missing_alerts').select('id',{count:'exact',head:true}).eq('animal_id',animal.id).eq('owner_id',userId).eq('status','missing');
+      if(alertError)throw alertError;
+      if(count)throw new Error(OPEN_ALERT_REMOVE_MESSAGE);
       const {error}=await supabase.from('animals').delete().eq('id',animal.id).eq('owner_id',userId);if(error)throw error;
       const paths=[...new Set([...(animal.photoPaths||[]),animal.photoPath].filter(Boolean))];
       if(paths.length){const {error:photoError}=await supabase.storage.from('animal-photos').remove(paths);if(photoError)throw photoError}

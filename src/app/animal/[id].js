@@ -4,7 +4,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as ImagePicker from 'expo-image-picker';
 import {router,useLocalSearchParams} from 'expo-router';
 import {Screen,Button,Field,styles as s} from '../../ui';
-import {useStore} from '../../store';
+import {OPEN_ALERT_REMOVE_MESSAGE,useStore} from '../../store';
 import {useAuth} from '../../auth';
 import {supabase} from '../../supabase';
 import {uploadImage} from '../../uploads';
@@ -20,7 +20,7 @@ function Pills({options,value,onChange,multiple=false}){
 }
 
 export default function Animal(){
-  const {id}=useLocalSearchParams(),{animals,saveAnimal,removeAnimal}=useStore(),{session,profile}=useAuth();
+  const {id}=useLocalSearchParams(),{animals,alerts,saveAnimal,removeAnimal}=useStore(),{session,profile}=useAuth();
   const old=animals.find(animal=>animal.id===id),ownerLocation=splitGeneralLocation(profile);
   const savedLocation=old?.province||old?.city||old?.suburb?{province:old.province,city:old.city,suburb:old.suburb}:splitGeneralLocation({home_area:old?.area});
   const knownType=TYPES.includes(old?.type)?old?.type:(old?.type?'Other':'');
@@ -66,7 +66,9 @@ export default function Animal(){
       Alert.alert('Pet saved',`${name.trim()} has been saved to your profile.`,[{text:'View Profile',onPress:()=>router.replace('/profile')}]);
     }catch(error){if(uploaded.length)await supabase.storage.from('animal-photos').remove(uploaded);setMessage(error.message)}finally{setBusy(false)}
   }
-  function confirmRemove(){Alert.alert(`Remove ${old.name}?`,'This permanently removes the pet profile and its stored photos.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:async()=>{if(busy)return;setBusy(true);try{await removeAnimal(old);router.replace('/profile')}catch(error){setMessage(error.message);setBusy(false)}}}])}
+  function confirmRemove(){
+    if(alerts.some(alert=>alert.animalId===old.id&&alert.ownerId===session?.user.id&&alert.status==='missing'))return Alert.alert(`${old.name} has an open missing alert`,OPEN_ALERT_REMOVE_MESSAGE);
+    Alert.alert(`Remove ${old.name}?`,'This permanently removes the pet profile and its stored photos.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:async()=>{if(busy)return;setBusy(true);try{await removeAnimal(old);router.replace('/profile')}catch(error){setMessage(error.message);setBusy(false)}}}])}
   if(!session)return <Screen title="Sign in required"><Button title="Log in" onPress={()=>router.replace('/login')}/></Screen>;
   return <Screen title={old?`Edit ${old.name}`:'Add a pet'} lead="Save the essentials now so an urgent report is quick later.">
     <View style={{gap:8}}><Text style={s.h2}>Photos</Text><Text style={s.muted}>Add up to 3 photos. Choose one as the main public photo and use the arrows to change their order.</Text></View>
