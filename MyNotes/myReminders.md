@@ -28,3 +28,5 @@ The best next step is I found an animal. I’d distinguish the two upcoming repo
     Follow up on 1 December 2026. In Supabase → Cron → Jobs, confirm the first run of homeward-paws-report-expiry shows Succeeded.
 12. Air Kaya follow-up after finalising Homeward Paws
     Return to the Air Kaya chat to review the open Google Play Location permissions declaration. Play Console shows a compliance deadline of 28 January 2027.
+
+13. Provide complete app flow for Gpt to build new user manual to include in the app.
