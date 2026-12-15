@@ -43,8 +43,8 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
 
 ## Open work (as of 13 Dec 2026)
 1. **Hide reporter names and account ids from guests** (high priority).
-   - Part 1, the app: done. It's on `main` as version 0.0.6, where guests select only public columns. Tell Andre when 0.0.6 reaches production on Play, because the policy wording changes then.
-   - Part 2, the database: revoke anon's `select` on `missing_alerts`, `found_reports` and `sighted_reports`, and grant column-level `select` on the public columns. Wait until 0.0.6 is widely installed (about 2 weeks after release); Andre sends the steps. Keep every column `nearby.html` reads. Retest the guest view, because the block-visibility policies use `owner_id`.
+   - Part 1, the app: done. Version 0.0.6 (build 10), where guests select only public columns, has been live in production on Play since **15 Dec 2026** with a full rollout.
+   - Part 2, the database: revoke anon's `select` on `missing_alerts`, `found_reports` and `sighted_reports`, and grant column-level `select` on the public columns. Wait until 0.0.6 is widely installed (about 2 weeks after release, so around 29 Dec 2026). Andre sends the steps. Keep every column `nearby.html` reads. Retest the guest view, because the block-visibility policies use `owner_id`.
 2. **Storage photo cleanup** (medium). In-app account deletion already removes all of a member's photos (`removeStorageFolder` in `src/components/AppMenu.js`), and the policy is accurate. Remaining gaps:
    - Found and sighted report photos stay in Storage after `purge_expired_reports()` deletes the rows.
    - Accounts deleted outside the app (by an admin) leave their Storage folders behind.
