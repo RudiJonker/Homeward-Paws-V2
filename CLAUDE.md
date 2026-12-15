@@ -54,6 +54,8 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
 5. For 0.0.7:
    - Remove the unused `android.versionCode` from app.json (EAS keeps the real build number remotely).
    - Bring the 8 packages `npx expo-doctor` flags up to date with `npx expo install --check`, then retest on a device.
+   - Replace the grey "Ad space" placeholder (shown when no ad fills, see `bannerPlaceholder` in `src/ui.js`) with a small house banner: "Support Homeward Paws – become a sponsor", linking to the existing `sponsor.html`. Rudi agreed 15 Dec 2026. Fill is often empty because South Africa has few advertisers and sensitive ad categories are blocked in AdMob.
+   - The 90-day missing-alert expiry (branch `missing-alert-expiry`): run Part A SQL, test on a device, release, then run Part B and tell Andre the same day. Must be live before 11 Feb 2027, when the first reminders are due.
 6. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
 
 Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`). From 0.0.6, a pet with an open missing alert can't be deleted (checked in the UI and in `store.removeAnimal`), so the alert's shared photo is safe. Andre decided the mobile number stays required at sign-up (Dec 2026), so it's not an open item.
