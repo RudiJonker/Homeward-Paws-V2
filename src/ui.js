@@ -6,6 +6,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useAuth} from './auth';
 import {useStore} from './store';
 import AppMenu from './components/AppMenu';
+import SponsorBanner from './components/SponsorBanner';
 import TestBanner from './components/TestBanner';
 import {colors,radius,spacing} from './theme';
 
@@ -34,13 +35,10 @@ export function Screen({children,title,lead,onRefresh,bannerPlacement,titleConte
     {titleContent?<View style={s.tabTitle}>{titleContent}</View>:<Text style={[s.h1,s.tabTitle]}>{title}</Text>}
     <AppMenu/>
   </View>:title&&<Text style={s.h1}>{title}</Text>;
-  const bannerPlaceholder=<View style={s.bannerPlaceholder}>
-    <Text style={s.muted}>Ad space</Text>
-  </View>;
   return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={Platform.OS==='ios'?88:0}>
     {bannerPlacement?<View style={[s.bannerHeader,inTabs&&s.tabBannerHeader]}>
       {inTabs?heading:null}
-      <TestBanner placement={bannerPlacement} fallback={bannerPlaceholder}/>
+      <TestBanner placement={bannerPlacement} fallback={<SponsorBanner/>}/>
     </View>:null}
     <ScrollView style={s.screen} contentContainerStyle={[s.content,{paddingBottom:bottomPadding},contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets refreshControl={onRefresh?<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} tintColor={colors.primary}/>:undefined}>
     {bannerPlacement&&inTabs?null:heading}{lead&&<Text style={s.lead}>{lead}</Text>}{children}
@@ -66,7 +64,6 @@ const s=StyleSheet.create({
   tabTitleRow:{flexDirection:'row',alignItems:'center',gap:spacing.md},tabTitle:{flex:1},
   bannerHeader:{paddingHorizontal:spacing.sm,gap:spacing.sm},
   tabBannerHeader:{paddingTop:spacing.xl,paddingHorizontal:spacing.xl},
-  bannerPlaceholder:{height:50,width:320,maxWidth:'100%',alignSelf:'center',alignItems:'center',justifyContent:'center',backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border},
   buttonIcon:{width:20,height:20},
   button:{minHeight:52,borderRadius:radius.md,backgroundColor:colors.primary,alignItems:'center',justifyContent:'center',paddingHorizontal:16,flexDirection:'row',gap:8},secondary:{backgroundColor:colors.surface,borderWidth:1.5,borderColor:colors.primary},danger:{backgroundColor:colors.surface,borderWidth:1.5,borderColor:colors.error},pressed:{opacity:.82},disabled:{opacity:.45},buttonText:{fontFamily:'Nunito_700Bold',fontSize:16,color:'white'},
   label:{fontFamily:'Nunito_700Bold',fontSize:13,color:colors.text},input:{minHeight:52,borderRadius:radius.sm,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,padding:14,fontFamily:'Nunito_400Regular',fontSize:15,color:colors.text},passwordWrap:{minHeight:52,borderRadius:radius.sm,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface,flexDirection:'row',alignItems:'center'},passwordInput:{flex:1,minHeight:50,paddingHorizontal:14,fontFamily:'Nunito_400Regular',fontSize:15,color:colors.text},passwordToggle:{minHeight:50,paddingHorizontal:14,flexDirection:'row',alignItems:'center',gap:5},passwordToggleText:{fontFamily:'Nunito_700Bold',fontSize:13,color:colors.primary},photo:{width:'100%',height:220,borderRadius:radius.lg,resizeMode:'cover',backgroundColor:colors.surfaceMuted},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},chip:{alignSelf:'flex-start',borderRadius:radius.pill,paddingHorizontal:10,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:5},chipText:{fontFamily:'Nunito_800ExtraBold',fontSize:11,letterSpacing:.5},ref:{fontFamily:'Nunito_700Bold',fontSize:12,color:colors.muted},requestNotice:{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:8,paddingVertical:4,borderRadius:radius.pill,backgroundColor:colors.missingTint},requestNoticeText:{fontFamily:'Nunito_700Bold',fontSize:11,color:colors.error},

@@ -4,6 +4,9 @@ import {useIsFocused} from 'expo-router';
 import {spacing} from '../theme';
 import {loadAdsSdk,prepareAdConsent,useAdConsent} from '../ad-consent';
 
+// How long to wait before asking AdMob again after it had no ad to show.
+const RETRY_DELAY=60*1000;
+
 let sdkReady;
 
 const productionBannerIds = {
@@ -22,6 +25,35 @@ function loadSdk(){
     throw error;
   });
   return sdkReady;
+}
+
+// The fallback covers the slot only until an ad loads, and AdMob is asked again
+// after each failure, so the fallback never keeps an ad from showing.
+function LiveBanner({sdk,unitId,fallback}){
+  const [loaded,setLoaded]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+  const {BannerAd,BannerAdSize}=sdk;
+
+  useEffect(()=>{
+    if(loaded||!failed)return;
+    const timer=setTimeout(()=>{
+      setFailed(false);
+      setAttempt(value=>value+1);
+    },RETRY_DELAY);
+    return ()=>clearTimeout(timer);
+  },[loaded,failed]);
+
+  return <View style={local.banner}>
+    <BannerAd key={attempt} unitId={unitId} size={BannerAdSize.BANNER}
+      requestOptions={{requestNonPersonalizedAdsOnly:true}}
+      onAdLoaded={()=>setLoaded(true)}
+      onAdFailedToLoad={error=>{
+        if(__DEV__)console.warn('Banner ad could not load:',error.message);
+        setFailed(true);
+      }}/>
+    {loaded?null:<View style={local.fallback}>{fallback}</View>}
+  </View>;
 }
 
 export default function TestBanner({placement,fallback}){
@@ -52,19 +84,12 @@ export default function TestBanner({placement,fallback}){
   },[canShow,adsAllowed]);
 
   if(!canShow||!adsAllowed||!sdk||failed)return fallback;
-  const {BannerAd,BannerAdSize,TestIds}=sdk;
-  const unitId=__DEV__?TestIds.BANNER:productionBannerIds[placement];
+  const unitId=__DEV__?sdk.TestIds.BANNER:productionBannerIds[placement];
   if(!unitId)return fallback;
-  return <View style={local.banner}>
-    <BannerAd unitId={unitId} size={BannerAdSize.BANNER}
-      requestOptions={{requestNonPersonalizedAdsOnly:true}}
-      onAdFailedToLoad={error=>{
-        if(__DEV__)console.warn('Banner ad could not load:',error.message);
-        setFailed(true);
-      }}/>
-  </View>;
+  return <LiveBanner sdk={sdk} unitId={unitId} fallback={fallback}/>;
 }
 
 const local=StyleSheet.create({
   banner:{alignItems:'center',minHeight:50},
+  fallback:{position:'absolute',top:0,left:0,right:0},
 });

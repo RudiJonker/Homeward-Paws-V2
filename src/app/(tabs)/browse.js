@@ -16,28 +16,42 @@ const RESULT_LABELS={missing:['missing pet','missing pets'],found:['found pet re
 const RESULT_ICONS={missing:'map-search-outline',found:'home-search-outline',sighted:'eye-outline',reunited:'home-heart'};
 const STANDARD_TYPES=TYPES.slice(1,-1);
 const same=(a,b)=>(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
+const toOptions=values=>values.map(value=>({label:value,value}));
+const NO_AREA={province:'',city:'',suburb:''};
+const sameArea=(a,b)=>same(a.province,b.province)&&same(a.city,b.city)&&same(a.suburb,b.suburb);
+const inArea=(report,area)=>(!area.province||same(report.province,area.province))&&(!area.city||same(report.city,area.city))&&(!area.suburb||same(report.suburb,area.suburb));
 const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 
 function Pill({label,selected,onPress}){return <Pressable onPress={onPress} style={[local.pill,selected&&local.pillSelected]}><Text style={[s.body,local.pillText,selected&&local.pillTextSelected]}>{label}</Text></Pressable>}
 function BrowseTab({label,selected,onPress}){return <Pressable accessibilityRole="tab" accessibilityState={{selected}} onPress={onPress} style={[local.browseTab,selected&&local.browseTabSelected]}><Text style={[local.browseTabText,selected&&local.browseTabTextSelected]}>{label}</Text></Pressable>}
+function AreaButton({label,accessibilityLabel,icon,selected,expanded,onPress}){return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{selected,expanded}} onPress={onPress} style={[local.areaButton,selected&&local.areaButtonSelected]}>{icon?<MaterialCommunityIcons name={icon} size={18} color={selected?'white':colors.primary}/>:null}<Text numberOfLines={1} style={[local.areaText,selected&&{color:'white'}]}>{label}</Text></Pressable>}
+function OptionModal({title,visible,value,options,onChange,onClose}){
+  return <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}><Pressable style={local.backdrop} onPress={onClose}><View style={local.modal}><Text style={s.h2}>{title}</Text><ScrollView style={{maxHeight:420}}>{options.map(option=><Pressable key={option.label} onPress={()=>{onChange(option.value);onClose()}} style={local.option}><Text style={[s.body,(value===option.value)&&{color:colors.primary,fontFamily:'Nunito_700Bold'}]}>{option.label}</Text>{value===option.value?<MaterialCommunityIcons name="check" size={22} color={colors.primary}/>:null}</Pressable>)}</ScrollView></View></Pressable></Modal>;
+}
 function SelectField({label,value,options,allLabel,onChange,disabled}){
   const [open,setOpen]=useState(false);
   return <>
     <View style={{gap:6}}><Text style={s.label}>{label}</Text><Pressable disabled={disabled} onPress={()=>setOpen(true)} style={[local.select,disabled&&{opacity:.45}]}><Text style={s.body}>{value||allLabel}</Text><MaterialCommunityIcons name="chevron-down" size={23} color={colors.muted}/></Pressable></View>
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={()=>setOpen(false)}><Pressable style={local.backdrop} onPress={()=>setOpen(false)}><View style={local.modal}><Text style={s.h2}>{label}</Text><ScrollView style={{maxHeight:420}}>{[{label:allLabel,value:''},...options.map(option=>({label:option,value:option}))].map(option=><Pressable key={option.label} onPress={()=>{onChange(option.value);setOpen(false)}} style={local.option}><Text style={[s.body,(value===option.value)&&{color:colors.primary,fontFamily:'Nunito_700Bold'}]}>{option.label}</Text>{value===option.value?<MaterialCommunityIcons name="check" size={22} color={colors.primary}/>:null}</Pressable>)}</ScrollView></View></Pressable></Modal>
+    <OptionModal title={label} visible={open} value={value} options={[{label:allLabel,value:''},...toOptions(options)]} onChange={onChange} onClose={()=>setOpen(false)}/>
   </>;
 }
 
+// The province a guest picks for Local. Kept in memory only, so it's forgotten when the app closes.
+let rememberedProvince='';
+
 export default function Browse(){
   const {alerts,foundReports,sightedReports,refreshReports}=useStore(),{profile}=useAuth(),profileLocation=splitGeneralLocation(profile);
+  const [pickedProvince,setPickedProvince]=useState(rememberedProvince),[provinceOpen,setProvinceOpen]=useState(false);
+  const hasSavedProvince=!!(profile?.id&&profileLocation.province);
+  const home=hasSavedProvince?profileLocation:{...NO_AREA,province:pickedProvince};
   const [view,setView]=useState('missing');
-  const [q,setQ]=useState(''),[scope,setScope]=useState('all'),[searchOpen,setSearchOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false);
-  const [province,setProvince]=useState(''),[city,setCity]=useState(''),[suburb,setSuburb]=useState(''),[animalType,setAnimalType]=useState('All'),[dateRange,setDateRange]=useState('all');
+  // null means nothing chosen yet: open on Local when it has reports, otherwise on All.
+  const [chosenArea,setChosenArea]=useState(null);
+  const [q,setQ]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[animalType,setAnimalType]=useState('All'),[dateRange,setDateRange]=useState('all');
   const filterNow=new Date();
+  function reset(){setChosenArea(null);setAnimalType('All');setDateRange('all');setQ('')}
   useEffect(()=>{
-    setProvince(profile?.id?profileLocation.province:'');setCity('');setSuburb('');
-    setScope(profile?.id&&profileLocation.province?'province':'all');
-    setAnimalType('All');setDateRange('all');setQ('');
+    setChosenArea(null);setAnimalType('All');setDateRange('all');setQ('');
   },[profile?.id,profileLocation.province]);
   const reunionCutoff=filterNow.getTime()-60*24*60*60*1000;
   const activeByView=useMemo(()=>{
@@ -50,24 +64,15 @@ export default function Browse(){
     ];
     return alerts.filter(report=>report.status==='missing');
   },[view,alerts,foundReports,sightedReports,reunionCutoff]);
-  const cities=useMemo(()=>unique(activeByView.filter(report=>!province||same(report.province,province)).map(report=>report.city)),[activeByView,province]);
-  const suburbs=useMemo(()=>unique(activeByView.filter(report=>(!province||same(report.province,province))&&(!city||same(report.city,city))).map(report=>report.suburb)),[activeByView,province,city]);
-  function chooseScope(next){
-    setScope(next);
-    setProvince(next==='all'?'':profileLocation.province);
-    setCity(next==='city'||next==='suburb'?profileLocation.city:'');
-    setSuburb(next==='suburb'?profileLocation.suburb:'');
-  }
-  function reset(){
-    chooseScope(profile?.id&&profileLocation.province?'province':'all');
-    setAnimalType('All');setDateRange('all');setQ('');
-  }
-  function toggleSearch(){setSearchOpen(value=>{if(value)setMoreOpen(false);return !value})}
-  const shown=activeByView.filter(report=>{
-    if(scope==='suburb'&&(!same(report.province,profileLocation.province)||!same(report.city,profileLocation.city)||!same(report.suburb,profileLocation.suburb)))return false;
-    if(scope==='city'&&(!same(report.province,profileLocation.province)||!same(report.city,profileLocation.city)))return false;
-    if(scope==='province'&&!same(report.province,profileLocation.province))return false;
-    if(scope==='custom'&&((province&&!same(report.province,province))||(city&&!same(report.city,city))||(suburb&&!same(report.suburb,suburb))))return false;
+  const localArea={...NO_AREA,province:home.province};
+  const hasLocalReports=!!home.province&&activeByView.some(report=>inArea(report,localArea));
+  const area=chosenArea??(hasLocalReports?localArea:NO_AREA);
+  const {province,city,suburb}=area;
+  const isAll=sameArea(area,NO_AREA),isLocal=!isAll&&sameArea(area,localArea);
+  const cities=unique(activeByView.filter(report=>!province||same(report.province,province)).map(report=>report.city));
+  const suburbs=unique(activeByView.filter(report=>(!province||same(report.province,province))&&(!city||same(report.city,city))).map(report=>report.suburb));
+  // Everything except the area, so the Local and All counts match what each button will show.
+  const matching=activeByView.filter(report=>{
     if(animalType!=='All'&&(animalType==='Other'?STANDARD_TYPES.some(type=>same(report.type,type)):!same(report.type,animalType)))return false;
     if(dateRange!=='all'){
       const created=Date.parse(view==='reunited'?(report.reunitedAt||report.updatedAt):report.createdAt);let threshold;
@@ -76,43 +81,65 @@ export default function Browse(){
       if(!created||created<threshold)return false;
     }
     return `${report.name} ${report.type} ${report.description} ${report.area} ${report.id}`.toLowerCase().includes(q.trim().toLowerCase());
-  }).sort((a,b)=>{
+  });
+  const localCount=matching.filter(report=>inArea(report,localArea)).length;
+  const shown=matching.filter(report=>inArea(report,area)).sort((a,b)=>{
     if(view==='reunited')return Date.parse(b.reunitedAt||b.updatedAt||b.createdAt)-Date.parse(a.reunitedAt||a.updatedAt||a.createdAt);
-    if(view!=='found')return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
-    if(a.status==='found'&&b.status!=='found')return -1;if(a.status!=='found'&&b.status==='found')return 1;
     return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime();
   });
-  return <Screen title="Browse" bannerPlacement="browse" lead="Browse pet reports in your community." onRefresh={refreshReports}>
+  function chooseLocal(){
+    if(!home.province||(isLocal&&!hasSavedProvince))setProvinceOpen(true);
+    else setChosenArea(localArea);
+  }
+  function pickProvince(value){
+    rememberedProvince=value;
+    setPickedProvince(value);
+    setChosenArea({...NO_AREA,province:value});
+  }
+  const otherFilters=[q.trim(),animalType!=='All',dateRange!=='all'].filter(Boolean).length;
+  const filterCount=otherFilters+(isAll||isLocal?0:1);
+  const areaName=isAll?'South Africa':[suburb,city,province].filter(Boolean).join(', ');
+  const [singular,plural]=RESULT_LABELS[view];
+  return <Screen title="Browse" bannerPlacement="browse" onRefresh={refreshReports}>
     <View accessibilityRole="tablist" style={local.browseTabs}>{BROWSE_TABS.map(([value,label])=><BrowseTab key={value} label={label} selected={view===value} onPress={()=>setView(value)}/>)}</View>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:searchOpen}} onPress={toggleSearch} style={local.searchToggle}><Text style={[s.body,{color:colors.primary,fontFamily:'Nunito_700Bold'}]}>{searchOpen?'Hide search criteria':'Show search criteria'}</Text><MaterialCommunityIcons name={searchOpen?'chevron-up':'chevron-down'} size={25} color={colors.primary}/></Pressable>
-    {searchOpen?<>
+    <View style={local.areaRow}>
+      <AreaButton label={home.province?`Local (${localCount})`:'Local'} accessibilityLabel={home.province?`Local, ${home.province}, ${localCount}`:'Local, choose your province'} icon={hasSavedProvince?undefined:'chevron-down'} selected={isLocal} onPress={chooseLocal}/>
+      <AreaButton label={`All (${matching.length})`} accessibilityLabel={`All South Africa, ${matching.length}`} selected={isAll} onPress={()=>setChosenArea(NO_AREA)}/>
+      <AreaButton label={filterCount?`Filters (${filterCount})`:'Filters'} icon={filtersOpen?'chevron-up':'filter-variant'} selected={filterCount>0} expanded={filtersOpen} onPress={()=>setFiltersOpen(value=>!value)}/>
+    </View>
+    <OptionModal title="Which province are you in?" visible={provinceOpen} value={home.province} options={toOptions(PROVINCES)} onChange={pickProvince} onClose={()=>setProvinceOpen(false)}/>
+    {filtersOpen?<View style={local.filters}>
       <Field label="Search reports" value={q} onChangeText={setQ} placeholder="Pet type, area or reference"/>
-      {profile?.id?<View style={{gap:8}}><Text style={s.label}>Search area</Text><View style={local.pills}><Pill label="My suburb" selected={scope==='suburb'} onPress={()=>chooseScope('suburb')}/><Pill label="My city" selected={scope==='city'} onPress={()=>chooseScope('city')}/><Pill label={`All ${profileLocation.province}`} selected={scope==='province'} onPress={()=>chooseScope('province')}/></View></View>:<Text style={s.muted}>Showing {view} pet reports across South Africa. Use More filters to choose an area.</Text>}
-      <Button title={moreOpen?'Hide filters':'More filters'} kind="secondary" icon="filter-variant" onPress={()=>setMoreOpen(value=>!value)}/>
-      {moreOpen?<View style={local.filters}>
-        <Text style={s.h2}>Location</Text>
-        <SelectField label="Province" value={province} options={PROVINCES} allLabel="All South Africa" onChange={value=>{setProvince(value);setCity('');setSuburb('');setScope('custom')}}/>
-        <SelectField label="City or town" value={city} options={cities} allLabel="All cities" disabled={!province} onChange={value=>{setCity(value);setSuburb('');setScope('custom')}}/>
-        <SelectField label="Suburb" value={suburb} options={suburbs} allLabel="All suburbs" disabled={!city} onChange={value=>{setSuburb(value);setScope('custom')}}/>
-        <Text style={s.label}>Pet type</Text><View style={local.pills}>{TYPES.map(type=><Pill key={type} label={type} selected={animalType===type} onPress={()=>setAnimalType(type)}/>)}</View>
-        <Text style={s.label}>{view==='reunited'?'Reunion date':'Date reported'}</Text><View style={local.pills}>{DATES.map(([value,label])=><Pill key={value} label={label} selected={dateRange===value} onPress={()=>setDateRange(value)}/>)}</View>
-        <Button title="Reset filters" kind="secondary" onPress={reset}/>
-      </View>:null}
-    </>:null}
-    <Text style={s.muted}>{shown.length} {RESULT_LABELS[view][shown.length===1?0:1]}</Text>
+      {home.province&&home.city?<><Text style={s.label}>Near me</Text><View style={local.pills}>
+        {home.suburb?<Pill label="My suburb" selected={sameArea(area,home)} onPress={()=>setChosenArea({province:home.province,city:home.city,suburb:home.suburb})}/>:null}
+        <Pill label="My city" selected={sameArea(area,{...home,suburb:''})} onPress={()=>setChosenArea({province:home.province,city:home.city,suburb:''})}/>
+      </View></>:null}
+      <SelectField label="Province" value={province} options={PROVINCES} allLabel="All South Africa" onChange={value=>setChosenArea({...NO_AREA,province:value})}/>
+      <SelectField label="City or town" value={city} options={cities} allLabel="All cities" disabled={!province} onChange={value=>setChosenArea({province,city:value,suburb:''})}/>
+      <SelectField label="Suburb" value={suburb} options={suburbs} allLabel="All suburbs" disabled={!city} onChange={value=>setChosenArea({province,city,suburb:value})}/>
+      <Text style={s.label}>Pet type</Text><View style={local.pills}>{TYPES.map(type=><Pill key={type} label={type} selected={animalType===type} onPress={()=>setAnimalType(type)}/>)}</View>
+      <Text style={s.label}>{view==='reunited'?'Reunion date':'Date reported'}</Text><View style={local.pills}>{DATES.map(([value,label])=><Pill key={value} label={label} selected={dateRange===value} onPress={()=>setDateRange(value)}/>)}</View>
+      <Button title="Reset filters" kind="secondary" onPress={reset}/>
+    </View>:null}
+    <Text style={s.muted}>{shown.length} {shown.length===1?singular:plural} · {areaName}</Text>
     {shown.map(report=>{
       const route=view==='found'||report.standaloneFound?'found':view==='sighted'?'sighted':'alert';
       return <AlertCard key={`${route}-${report.id}`} alert={report} onPress={()=>router.push(`/${route}/${report.id}`)}/>;
     })}
-    {!shown.length?<View style={local.empty}><MaterialCommunityIcons name={RESULT_ICONS[view]} size={38} color={colors.muted}/><Text style={s.h2}>No {RESULT_LABELS[view][1]} match these filters.</Text><Text style={s.muted}>Try a wider area, a longer date range or reset the filters.</Text></View>:null}
+    {!shown.length?<View style={local.empty}>
+      <MaterialCommunityIcons name={RESULT_ICONS[view]} size={38} color={colors.muted}/>
+      <Text style={[s.h2,local.emptyText]}>{filterCount?`No ${plural} match these filters.`:`No ${plural} in ${areaName} right now.`}</Text>
+      {filterCount?<Text style={[s.muted,local.emptyText]}>Try a wider area, a longer date range or reset the filters.</Text>:null}
+      {!isAll&&matching.length?<Button title={`Show all of South Africa (${matching.length})`} kind="secondary" onPress={()=>setChosenArea(NO_AREA)}/>:null}
+    </View>:null}
   </Screen>;
 }
 
 const local=StyleSheet.create({
   browseTabs:{flexDirection:'row',borderBottomWidth:1,borderBottomColor:colors.border},browseTab:{flex:1,minHeight:48,alignItems:'center',justifyContent:'center',borderBottomWidth:3,borderBottomColor:'transparent'},browseTabSelected:{borderBottomColor:colors.primary},browseTabText:{fontFamily:'Nunito_700Bold',fontSize:15,color:colors.muted},browseTabTextSelected:{color:colors.primary},
-  searchToggle:{minHeight:44,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:colors.primary,borderRadius:radius.md,backgroundColor:colors.surface},
+  areaRow:{flexDirection:'row',gap:8},areaButton:{flex:1,minHeight:46,paddingHorizontal:6,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:colors.primary,borderRadius:radius.md,backgroundColor:colors.surface},areaButtonSelected:{backgroundColor:colors.primary},areaText:{flexShrink:1,fontFamily:'Nunito_700Bold',fontSize:14,color:colors.primary},
   pills:{flexDirection:'row',flexWrap:'wrap',gap:8},pill:{paddingHorizontal:13,paddingVertical:8,borderRadius:radius.pill,borderWidth:1,borderColor:colors.border,backgroundColor:colors.surface},pillSelected:{borderColor:colors.primary,backgroundColor:colors.primaryLight},pillText:{fontSize:13},pillTextSelected:{color:colors.primary,fontFamily:'Nunito_700Bold'},
   filters:{gap:spacing.md,padding:spacing.lg,borderWidth:1,borderColor:colors.border,borderRadius:radius.lg,backgroundColor:colors.surface},select:{minHeight:52,paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:colors.border,borderRadius:radius.sm,backgroundColor:colors.surface},
   backdrop:{flex:1,backgroundColor:'rgba(20,34,49,.42)',justifyContent:'center',padding:spacing.xl},modal:{backgroundColor:colors.surface,borderRadius:radius.lg,padding:spacing.lg,gap:12},option:{minHeight:50,paddingHorizontal:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderBottomColor:colors.border},
-  empty:{alignItems:'center',padding:spacing.xxl,gap:8,borderRadius:radius.lg,backgroundColor:colors.surfaceMuted},
+  empty:{alignItems:'center',padding:spacing.xxl,gap:8,borderRadius:radius.lg,backgroundColor:colors.surfaceMuted},emptyText:{textAlign:'center'},
 });

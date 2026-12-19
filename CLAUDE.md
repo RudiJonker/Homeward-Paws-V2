@@ -41,7 +41,7 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
 - When reporting Supabase SMTP settings, give the host, port and sender only. Never the password.
 - Commit, push and build only when Rudi asks.
 
-## Open work (as of 13 Dec 2026)
+## Open work (as of 19 Dec 2026)
 1. **Hide reporter names and account ids from guests** (high priority).
    - Part 1, the app: done. Version 0.0.6 (build 10), where guests select only public columns, has been live in production on Play since **15 Dec 2026** with a full rollout.
    - Part 2, the database: revoke anon's `select` on `missing_alerts`, `found_reports` and `sighted_reports`, and grant column-level `select` on the public columns. Wait until 0.0.6 is widely installed (about 2 weeks after release, so around 29 Dec 2026). Andre sends the steps. Keep every column `nearby.html` reads. Retest the guest view, because the block-visibility policies use `owner_id`.
@@ -50,12 +50,14 @@ Raise with Andre **before shipping** any change to what the app collects, shows,
    - Accounts deleted outside the app (by an admin) leave their Storage folders behind.
    - The cleanup must never delete a photo a saved pet still uses. A missing alert's `photo_path` is the same file as its pet profile's photo.
 3. Restrict the Firebase API key from `google-services.json` in the Google Cloud console. Include the SHA-1 of both the Play app-signing key and the EAS upload key, or push and Google sign-in break.
-4. Still Andre's decisions, which may become work: whether open missing reports should ever expire, and a cleanup job for moderation records (the policy promises they're kept 24 months at most).
-5. For 0.0.7:
-   - Remove the unused `android.versionCode` from app.json (EAS keeps the real build number remotely).
-   - Bring the 8 packages `npx expo-doctor` flags up to date with `npx expo install --check`, then retest on a device.
-   - Replace the grey "Ad space" placeholder (shown when no ad fills, see `bannerPlaceholder` in `src/ui.js`) with a small house banner: "Support Homeward Paws – become a sponsor", linking to the existing `sponsor.html`. Rudi agreed 15 Dec 2026. Fill is often empty because South Africa has few advertisers and sensitive ad categories are blocked in AdMob.
+4. Still Andre's decision, which may become work: a cleanup job for moderation records (the policy promises they're kept 24 months at most).
+5. 0.0.7 (branch `browse-local-all`, aimed at before New Year, no database changes; agreed 19 Dec 2026):
+   - Browse has Local (the member's province), All (South Africa) and Filters buttons. It opens on All when Local is empty. Guests have no saved location, so tapping Local asks for their province, which is kept in memory only until the app closes.
+   - A "Support Homeward Paws / Become a sponsor" banner replaces the "Ad space" placeholder. It must never keep an AdMob ad from showing.
+   - `android.versionCode` is removed from app.json (EAS keeps the real build number remotely).
+6. 0.0.8 (January 2027):
    - The 90-day missing-alert expiry (branch `missing-alert-expiry`): run Part A SQL, test on a device, release, then run Part B and tell Andre the same day. Must be live before 11 Feb 2027, when the first reminders are due.
-6. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
+   - Bring the 8 packages `npx expo-doctor` flags up to date with `npx expo install --check`, then retest on a device.
+7. "Homewards (Mail) Chimp", an admin service-email tool. Wait for Andre's spec before building anything for it.
 
 Done: auth email goes through xneelo (`smtp.digitack.co.za`, sender `noreply@digitack.co.za`); moving to a homewardpaws.org.za sender is optional and later. The `admin_member_directory()` migration is committed (`e18e74d`). From 0.0.6, a pet with an open missing alert can't be deleted (checked in the UI and in `store.removeAnimal`), so the alert's shared photo is safe. Andre decided the mobile number stays required at sign-up (Dec 2026), so it's not an open item.

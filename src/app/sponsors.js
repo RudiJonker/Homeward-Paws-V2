@@ -1,20 +1,10 @@
 import {useEffect,useState} from 'react';
-import {ActivityIndicator,Alert,Pressable,Text} from 'react-native';
-import * as Linking from 'expo-linking';
+import {ActivityIndicator,Pressable,Text} from 'react-native';
 import {Stack} from 'expo-router';
 import {Button,Card,Screen,styles as s} from '../ui';
+import {openWebsite,sponsorshipUrl} from '../sponsorship';
 import {supabase} from '../supabase';
 import {colors} from '../theme';
-
-const sponsorshipUrl='https://homewardpaws.org.za/sponsor.html';
-
-async function openWebsite(url){
-  try{
-    await Linking.openURL(url);
-  }catch{
-    Alert.alert('Could not open website','Please try again.');
-  }
-}
 
 export default function Sponsors(){
   const [sponsors,setSponsors]=useState(null);
